@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: <TÊN DỰ ÁN> API
+  version: 0.1.0
+paths:
+  /auth/login:
+    post:
+      summary: Đăng nhập [REQ-001]
+      x-req: [REQ-001]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { description: Đăng nhập thành công }
+        "401": { description: Sai email hoặc mật khẩu }
+        "423": { description: Tài khoản đang bị khoá }

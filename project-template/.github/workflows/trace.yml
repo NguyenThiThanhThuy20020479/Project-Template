@@ -1,0 +1,26 @@
+name: traceability
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Kiểm tra ma trận truy vết
+        run: python3 scripts/trace.py --check
+      - name: Kiểm tra commit message có mã REQ
+        if: github.event_name == 'pull_request'
+        run: |
+          bad=0
+          for sha in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
+            git log -1 --format=%B "$sha" > /tmp/msg
+            sh .githooks/commit-msg /tmp/msg || bad=1
+          done
+          exit $bad
+      # - name: Test
+      #   run: <lệnh test của dự án>

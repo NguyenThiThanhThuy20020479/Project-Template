@@ -1,0 +1,15 @@
+.DS_Store
+*.log
+.idea/
+.vscode/
+target/
+build/
+node_modules/
+__pycache__/
+.claude/settings.local.json
+.env
+# Thư mục xem thử có ảnh thật (người, logo, địa điểm) — không đưa vào lịch sử
+xem-thu/
+# File tạm của Office khi đang mở .docx/.pptx
+~$*
+Thumbs.db
