@@ -65,15 +65,20 @@ Nguyên tắc chính:
 
 Chỉ bắt đầu khi người dùng cho là thiết kế tạm ổn. Trước khi viết, **làm một lượt rà soát nhất quán** (`references/screens.md`, mục cuối): link tới màn hình đã bỏ, dữ liệu lệch giữa các trang, trạng thái "trực tiếp" mâu thuẫn với lịch… Sửa những gì người dùng đã đồng ý; còn lại ghi vào mục "Việc còn mở".
 
-1. **Markdown trước** — `docs/requirement.md` theo mẫu `assets/requirement-template.md`. Mỗi màn hình ở mục 6 ghi mã `SCR-NNN`; mỗi chức năng kiểm thử được ghi mã `[REQ-NNN]` (mã tiếp theo trong `docs/requirements/`). Viết từ những gì thực sự có trong thiết kế: đọc lại mã màn hình để lấy đúng cột bảng, nhãn, vùng xếp hạng… thay vì nhớ. Mọi con số giả lập phải ghi là giả lập.
+Bộ tài liệu thiết kế gồm **3 file Office** (xem skill `office-docs`): Word yêu cầu tổng quan **phần chung**, PPT thiết kế, Excel Thiết kế cơ bản. Chi tiết từng màn hình **không** viết trong Word mà ở nguồn của Excel.
+
+1. **Markdown phần chung** — `docs/requirement.md` theo mẫu `assets/requirement-template.md`: mục tiêu, phạm vi, vai trò, danh sách chức năng tổng quan (mã `REQ-NNN` + `SCR-NNN`, mã tiếp theo trong `docs/requirements/`), quy định chung cho mọi màn hình, phi chức năng, Design System, thuật ngữ. Viết từ những gì thực sự có trong thiết kế. Mọi con số giả lập phải ghi là giả lập.
+1b. **Nguồn Thiết kế cơ bản** — `docs/specs/basic-design.yml`: mỗi màn hình `SCR-NNN` với item (tên, loại, I/O, bắt buộc, định dạng, kiểm tra), sự kiện (xử lý, API, message, REQ), chuyển màn hình, danh sách message. Đọc lại mã màn hình để lấy đúng nhãn, cột, bộ lọc thay vì nhớ. Bảng CSDL nếu đã biết → `docs/specs/db.yml`. Kiểm tra: `python3 scripts/office/build_xlsx.py basic-design --check`.
 2. **Word** — `node scripts/md2docx.js input.md output.docx`. Script đọc Markdown (tiêu đề `#`/`##`/`###`, gạch đầu dòng 2 cấp, bảng `|`, chữ **đậm**) và tạo file có mục lục, chân trang đánh số. Màu nhấn đổi bằng `--accent RRGGBB`.
 3. **Ảnh chụp màn hình** — `bash scripts/capture.sh page.html out.png [width] [height]` (Chrome headless, tỉ lệ 1.5×). Chụp cả trạng thái popup đang mở; cắt vùng cần cho slide bằng Pillow.
 4. **PowerPoint** — viết `deck.json` theo `references/deck-spec.md`, tạo nền gradient bằng `python3 scripts/make_backgrounds.py outdir --color RRGGBB`, rồi `node scripts/build_deck.js deck.json output.pptx`. Khoảng 10–12 slide: mở đầu → phạm vi → vai trò → Design System → mỗi màn hình một slide có ảnh → thành phần chung → dữ liệu mẫu → việc còn mở.
 5. **QA bắt buộc:** chuyển `.docx`/`.pptx` sang PDF (LibreOffice), xuất ảnh, xem từng trang. Lỗi hay gặp: tiêu đề dài bị chồng dòng, hàng bảng vỡ qua trang, gạch đầu dòng mất khi một mục có nhiều đoạn định dạng, ảnh đè chữ. Nếu có skill `docx`/`pptx` trong phiên, theo hướng dẫn QA của chúng.
 
-Gửi người dùng cả ba file; nếu Word hỏi cập nhật trường thì chọn Yes để mục lục có số trang.
+5b. **Excel Thiết kế cơ bản** — `python3 scripts/office/build_xlsx.py basic-design --outdir <thư mục>`; render và xem như bước 5.
 
-6. **Tách REQ** — gọi agent `requirement-analyst` với `nguon: docs/requirement.md`, `loai: moi` để tạo `docs/requirements/REQ-NNN-*.md` (status `draft`) cho đúng các mã `[REQ-NNN]` đã ghi; trường `screens:` trỏ tới `SCR-NNN`. `requirement.md` là bản tổng hợp gửi khách hàng; các file REQ là nguồn cho test và truy vết. Người dùng duyệt REQ → `approved`. Chạy `python3 scripts/trace.py`.
+Gửi người dùng cả ba file Office (.docx, .pptx, .xlsx); nếu Word hỏi cập nhật trường thì chọn Yes để mục lục có số trang.
+
+6. **Tách REQ** — gọi agent `requirement-analyst` với `nguon: docs/requirement.md` (mục 5) và `docs/specs/basic-design.yml` (sự kiện), `loai: moi` để tạo `docs/requirements/REQ-NNN-*.md` (status `draft`) cho đúng các mã `[REQ-NNN]` đã ghi; trường `screens:` trỏ tới `SCR-NNN`. `requirement.md` là bản tổng hợp gửi khách hàng; các file REQ là nguồn cho test và truy vết. Người dùng duyệt REQ → `approved`. Chạy `python3 scripts/trace.py`.
 
 ## Giai đoạn 5 — Gói bàn giao cho code
 
@@ -106,7 +111,7 @@ Chỉ làm khi người dùng nói "chốt". Sau v1.0, mọi lần cập nhật 
 
 - Repo **đã có Git** — không `git init`, không thêm/bỏ remote, không push nếu người dùng chưa bảo.
 - Tạo `docs/DESIGN-CHANGELOG.md` từ `assets/CHANGELOG-template.md`, điền mục `[1.0]` (Thêm / Bỏ / Việc còn mở).
-- Tạo `releases/design-v1.0_<ngày>/` với `.md`, `.docx`, `.pptx` (hậu tố `_v1.0`) và `screenshots/`.
+- Tạo `releases/design-v1.0_<ngày>/` với `.md`, `.docx`, `.pptx`, `_BasicDesign_v1.0.xlsx` (hậu tố `_v1.0`) và `screenshots/`.
 - Commit theo quy ước repo (hook chặn commit thiếu mã): `docs(design): chốt design-v1.0 — <tóm tắt>`.
 - Tag: `git tag -a design-v1.0 -m "Thiết kế 1.0 — <ngày>"`. Tag phần mềm `vX.Y.Z` là việc của skill `release-handover`, không dùng ở đây.
 - Không sửa file trong `releases/` đã có.

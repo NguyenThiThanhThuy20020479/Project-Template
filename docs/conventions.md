@@ -7,6 +7,10 @@
 | Màn hình | `SCR-NNN` | `design/pages/SCR-NNN-slug.*`, ảnh `design/screenshots/SCR-NNN-slug.png` | `SCR-005-login.html` |
 | Quyết định | `ADR-NNN` | `docs/adr/ADR-NNN-slug.md` | `ADR-003-dung-redis-cho-otp.md` |
 | Task | `TASK-NNN` hoặc số issue | `docs/plan.md` / GitHub Issues | `TASK-031` |
+| Module | `MOD-<TÊN>` | `docs/specs/detail-design/<module>.yml` | `MOD-AUTH` |
+| Hàm | `FN-<TÊN>-NNN` | trong file module | `FN-AUTH-001` |
+| Unit test case | `UT-<TÊN>-NNN` | `docs/specs/unit-test/<module>.yml` | `UT-AUTH-001` |
+| Message | `MSG-<E/W/I/C>NNN` | `docs/specs/basic-design.yml` | `MSG-E001` |
 | Lỗi | `BUG-NNN` | `docs/bugs/BUG-NNN-slug.md` | `BUG-007-otp-het-han-som.md` |
 
 Mã không bao giờ dùng lại. Yêu cầu bị huỷ thì đổi trạng thái thành `deprecated`, không xoá file.

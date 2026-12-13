@@ -1,95 +1,143 @@
-# <Tên dự án> — Tài liệu yêu cầu (<giai đoạn / vai trò>)
+# <Tên dự án> — Tài liệu yêu cầu tổng quan
 
-Phiên bản 1.0 · <dd/mm/yyyy> · Trạng thái: bản thiết kế mẫu (prototype), chưa có backend
+Phiên bản 1.0 · <dd/mm/yyyy> · Trạng thái: <bản thiết kế mẫu / đã duyệt>
 
-## 1. Tổng quan
+## 1. Giới thiệu
 
-<2–3 câu: sản phẩm là gì, cho ai, giải quyết việc gì.>
+### 1.1 Mục đích tài liệu
 
-Giai đoạn hiện tại chỉ thiết kế các màn hình dành cho **<vai trò>**. <Những gì đã bỏ khỏi bản mẫu và sẽ làm sau.>
+Tài liệu này mô tả các yêu cầu **chung** của hệ thống: mục tiêu, phạm vi, người dùng, các quy định dùng chung cho mọi màn hình, yêu cầu phi chức năng và Design System. Yêu cầu chi tiết của từng màn hình nằm trong tài liệu Thiết kế cơ bản (Excel).
 
-Tên, con số, hình ảnh trong bản mẫu đều là dữ liệu giả lập.
+### 1.2 Bộ tài liệu dự án
 
-## 2. Phạm vi
+| Tài liệu | Định dạng | Nội dung |
+|---|---|---|
+| Tài liệu yêu cầu tổng quan | Word | Tài liệu này — phần chung |
+| Trình bày thiết kế | PPT | Design System và hình ảnh các màn hình |
+| Thiết kế cơ bản | Excel | Danh sách chức năng, màn hình, item, xử lý sự kiện, API, bảng CSDL, message |
+| Thiết kế chi tiết | Excel | Module, hàm, xử lý chi tiết, định nghĩa CSDL |
+| Unit test case | Excel | Trường hợp kiểm thử theo module |
+| Báo cáo kết quả unit test | Excel | Kết quả chạy, tỉ lệ đạt, lỗi phát hiện |
 
-### 2.1 Trong phạm vi giai đoạn này
+### 1.3 Đối tượng đọc
 
-- <N> màn hình: <liệt kê>.
+- <Khách hàng / PO>: xác nhận phạm vi và yêu cầu chung.
+- <Đội phát triển, kiểm thử>: nắm quy định chung trước khi đọc thiết kế cơ bản.
+
+## 2. Tổng quan hệ thống
+
+<2–3 câu: sản phẩm là gì, cho ai, giải quyết vấn đề gì.>
+
+- **Mục tiêu**: <kết quả mong muốn, đo được nếu có>.
+- **Bối cảnh**: <hiện trạng, lý do làm>.
+
+## 3. Phạm vi
+
+### 3.1 Trong phạm vi
+
+- <N> màn hình dành cho **<vai trò>** (danh sách ở mục 5).
 - <Thành phần dùng chung>.
-- Design System: bảng màu, kiểu chữ, các thành phần giao diện.
 
-### 2.2 Ngoài phạm vi (giai đoạn sau)
+### 3.2 Ngoài phạm vi
 
-- <Màn hình / vai trò khác>.
-- Đăng nhập, phân quyền thực tế, dữ liệu thật từ máy chủ.
+- <Chức năng / vai trò để giai đoạn sau>.
 
-## 3. Người dùng và vai trò
+## 4. Người dùng và vai trò
 
 | Vai trò | Mô tả | Giai đoạn |
 |---|---|---|
-| <Vai trò> | <Làm gì> | **Hiện tại** / Sau |
+| <Vai trò> | <Làm gì> | Hiện tại / Sau |
 
-## 4. Yêu cầu chung
+### 4.1 Phân quyền tổng quan
 
-### 4.1 Ngôn ngữ
+| Nhóm chức năng | <Vai trò 1> | <Vai trò 2> |
+|---|---|---|
+| <Nhóm> | Xem, sửa | Xem |
+
+## 5. Danh sách chức năng tổng quan
+
+Chi tiết từng chức năng (item, xử lý, message) xem tài liệu Thiết kế cơ bản; tiêu chí chấp nhận ở các file yêu cầu REQ của dự án.
+
+| Mã | Chức năng | Màn hình | Ưu tiên |
+|---|---|---|---|
+| REQ-001 | <Tên chức năng> | SCR-001 | Bắt buộc |
+
+## 6. Yêu cầu chung (áp dụng cho mọi màn hình)
+
+### 6.1 Bố cục và điều hướng chung
+
+- <Header, menu, footer, breadcrumb; màn hình sau đăng nhập.>
+
+### 6.2 Ngôn ngữ
 
 - <Danh sách ngôn ngữ, ngôn ngữ mặc định, vị trí nút chuyển.>
 
-### 4.2 Hình ảnh do Quản trị đặt
+### 6.3 Định dạng dữ liệu
 
-- <Từng vị trí ảnh.>
+- **Ngày giờ**: <dd/mm/yyyy HH:mm, múi giờ>.
+- **Số, tiền tệ**: <dấu phân cách, đơn vị>.
 
-### 4.3 Điều hướng
+### 6.4 Nhập liệu và kiểm tra
 
-- <Thanh điều hướng có gì.>
+- <Quy định chung: trường bắt buộc có dấu *, kiểm tra khi rời ô / khi bấm lưu, độ dài tối đa mặc định.>
 
-### 4.4 Tương tác
+### 6.5 Thông báo và xử lý lỗi chung
 
-- <Quy ước popup, bàn phím, trạng thái chọn…>
+- <Vị trí, kiểu hiển thị lỗi/thành công/xác nhận; lỗi mạng, hết phiên, lỗi máy chủ.>
 
-## 5. Design System
+### 6.6 Tương tác
 
-### 5.1 Phong cách
+- <Quy ước popup, bàn phím, trạng thái đang tải, phân trang, sắp xếp.>
+
+### 6.7 Hình ảnh do Quản trị đặt
+
+- <Từng vị trí ảnh, kích thước, ảnh dự phòng khi trống.>
+
+## 7. Yêu cầu phi chức năng
+
+| Hạng mục | Yêu cầu |
+|---|---|
+| Bảo mật | <Xác thực, mật khẩu băm, HTTPS, phân quyền, khoá khi sai nhiều lần> |
+| Hiệu năng | <Thời gian phản hồi, số người dùng đồng thời> |
+| Khả dụng | <Thời gian hoạt động, bảo trì> |
+| Trình duyệt, thiết bị | <Chrome, Edge, Safari bản mới nhất; độ rộng màn hình tối thiểu> |
+| Nhật ký, giám sát | <Ghi log gì, không ghi dữ liệu nhạy cảm> |
+| Sao lưu | <Tần suất, thời gian lưu> |
+
+## 8. Design System
+
+### 8.1 Phong cách
 
 - <Từ khóa phong cách và cách thể hiện.>
 
-### 5.2 Bảng màu
+### 8.2 Bảng màu
 
 | Tên | Mã màu | Dùng cho |
 |---|---|---|
 | <Tên> | #RRGGBB | <Dùng ở đâu> |
 
-### 5.3 Kiểu chữ
+### 8.3 Kiểu chữ
 
 | Vai trò | Font |
 |---|---|
 | Tiêu đề, số liệu | <Font> |
 | Nội dung | <Font> |
 
-## 6. Yêu cầu từng màn hình
+### 8.4 Thành phần dùng chung
 
-### 6.1 <Màn hình> (SCR-001)
+- <Nút, ô nhập, bảng, thẻ, popup… — chi tiết trong Design System của dự án.>
 
-- **<Khu vực>**: <mô tả>.
-  - **[REQ-001]** <Chức năng kiểm thử được: cột, bộ lọc, trạng thái, hành vi rê chuột/bấm…>
-  - **[REQ-002]** <…>
+## 9. Ràng buộc và giả định
 
-<Lặp cho mỗi màn hình; thêm một mục cho từng thành phần dùng chung. Mỗi `[REQ-NNN]` sẽ được tách thành file `docs/requirements/REQ-NNN-*.md` có tiêu chí chấp nhận.>
+- <Công nghệ bắt buộc, hạ tầng, tích hợp hệ thống khác.>
+- Tên, con số, hình ảnh trong bản mẫu là dữ liệu giả lập.
 
-## 7. Dữ liệu mẫu
+## 10. Thuật ngữ
 
-| <Cột> | <Cột> |
+| Thuật ngữ | Giải thích |
 |---|---|
-| … | … |
+| <Từ> | <Nghĩa> |
 
-## 8. Việc còn mở
+## 11. Việc còn mở
 
-- **<Chủ đề>**: <điều chưa làm / chưa thống nhất>.
-
-## 9. Tài liệu tham chiếu
-
-- Yêu cầu chi tiết và tiêu chí chấp nhận: `docs/requirements/REQ-*.md`
-- Ma trận truy vết: `docs/traceability.md`
-
-- Canvas các màn hình: <link>
-- Design System: <tên / link>
+- **<Chủ đề>**: <điều chưa thống nhất>.

@@ -1,0 +1,34 @@
+# NGUỒN Thiết kế chi tiết — mỗi module một file trong docs/specs/detail-design/.
+# Người viết: agent architect (khung), phiên chính cập nhật khi code (implement-task).
+# Xuất Excel: python3 scripts/office/build_xlsx.py detail-design
+# Lưu ý YAML: giá trị có dấu ":" theo sau khoảng trắng, hoặc bắt đầu bằng "{" "[" thì đặt trong ngoặc kép.
+history:
+  - {version: "1.0", date: 2026-12-13, author: <Người lập>, content: Tạo mới}
+
+module:
+  id: MOD-AUTH
+  name: Xác thực
+  description: Đăng nhập, khoá tài khoản khi sai nhiều lần.
+  files: [src/auth/AuthController, src/auth/AuthService, src/auth/UserRepository]
+  req: [REQ-001]
+
+functions:
+  - id: FN-AUTH-001
+    name: AuthService.login
+    signature: "login(email: String, password: String) -> LoginResult"
+    description: Xác thực email/mật khẩu, đếm số lần sai, khoá tài khoản.
+    req: [REQ-001]
+    tables: [users]
+    input:
+      - {name: email, type: String, description: Email người dùng}
+      - {name: password, type: String, description: Mật khẩu dạng thô}
+    output: "LoginResult {token, expiresAt} hoặc lỗi"
+    steps: |
+      1. Tìm user theo email (users.email). Không có → lỗi INVALID_CREDENTIALS.
+      2. Nếu locked_until > hiện tại → lỗi ACCOUNT_LOCKED.
+      3. So khớp bcrypt(password, password_hash).
+         - Sai: failed_count += 1; nếu failed_count >= 5 → locked_until = hiện tại + 15 phút; lỗi INVALID_CREDENTIALS.
+         - Đúng: failed_count = 0, locked_until = NULL; tạo token; trả LoginResult.
+    errors:
+      - {code: INVALID_CREDENTIALS, http: 401, message: MSG-E001}
+      - {code: ACCOUNT_LOCKED, http: 423, message: MSG-E002}

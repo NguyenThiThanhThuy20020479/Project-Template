@@ -146,6 +146,7 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
 │   └── vX.Y.Z/                bản phát hành phần mềm
 │
 ├── scripts/trace.py           Tạo ma trận truy vết và kiểm tra
+├── scripts/office/            Xuất Excel (build_xlsx.py), hướng dẫn cài công cụ
 ├── .githooks/commit-msg       Chặn commit thiếu mã (cho mọi người)
 ├── .github/
 │   ├── workflows/trace.yml    CI: kiểm tra truy vết và commit message
@@ -155,7 +156,7 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
     ├── settings.json          Quyền và hook của Claude
     ├── hooks/check-commit-msg.py
     ├── agents/                6 agent
-    └── skills/                7 skill
+    └── skills/                8 skill
 ```
 
 ### Ai được ghi vào đâu
@@ -207,7 +208,8 @@ Skill là **quy trình của một pha**, nằm ở `.claude/skills/<tên>/SKILL
 | `task-breakdown` | Lập kế hoạch cho các REQ đã duyệt | `architect` nếu thiếu thiết kế | `docs/plan.md` |
 | `implement-task` | Làm một task | `test-writer` → `reviewer` → `doc-writer` | Branch, commit, test xanh, đề xuất PR |
 | `bug-fix` | Có báo lỗi, log hoặc test đỏ | `bug-fixer` → `reviewer` | BUG đã sửa, có test hồi quy |
-| `release-handover` | Ra bản phần mềm | `doc-writer` | CHANGELOG, `docs/handover/`, biên bản nghiệm thu, tag `vX.Y.Z` |
+| `release-handover` | Ra bản phần mềm | `doc-writer` | CHANGELOG, `docs/handover/`, biên bản nghiệm thu, 3 Excel (thiết kế chi tiết, UT case, UT report), tag `vX.Y.Z` |
+| `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | Word, PPT, 4 file Excel từ nguồn trong Git |
 
 > `design-handoff` và `design-update` là **bản của dự án**, được chỉnh từ hai skill cá nhân `design-to-handoff` và `design-doc-update` cho khớp quy ước này (mã SCR/REQ, tag `design-vX.Y`, commit qua được hook).
 > Trong repo này luôn dùng bản của dự án. Bản cá nhân không biết về tag, CHANGELOG và hook của repo.
@@ -222,11 +224,11 @@ Mỗi agent có **đầu vào bắt buộc**, **phạm vi được ghi** và **k
 | Agent | Việc | Đầu vào bắt buộc | Được ghi vào | Dừng khi |
 |---|---|---|---|---|
 | `requirement-analyst` | Viết REQ và AC từ yêu cầu thô | `nguon`, `loai` | `docs/requirements/` | Yêu cầu quá mơ hồ, hoặc mâu thuẫn với REQ đã duyệt |
-| `architect` | So sánh phương án, viết ADR, API | `req` (đã approved) | `docs/adr/`, `api/` | REQ chưa duyệt |
-| `test-writer` | Viết test từ AC, không dựa vào code | `req` | chỉ `tests/` | AC mơ hồ |
-| `bug-fixer` | Tái hiện → tìm nguyên nhân → sửa | `bug` | `src/`, `tests/`, file BUG | Không tái hiện được |
+| `architect` | So sánh phương án, viết ADR, API, CSDL, thiết kế chi tiết | `req` (đã approved) | `docs/adr/`, `api/`, `docs/specs/db.yml`, `docs/specs/detail-design/` | REQ chưa duyệt |
+| `test-writer` | Viết test từ AC, không dựa vào code; ghi test case | `req` | `tests/`, `docs/specs/unit-test/` | AC mơ hồ |
+| `bug-fixer` | Tái hiện → tìm nguyên nhân → sửa | `bug` | `src/`, `tests/`, `docs/specs/unit-test/`, file BUG | Không tái hiện được |
 | `reviewer` | Review theo checklist | `pham_vi`, `ma` | **không ghi gì** | — |
-| `doc-writer` | CHANGELOG, tài liệu bàn giao | `muc_dich` | `CHANGELOG.md`, `docs/handover/` | — |
+| `doc-writer` | CHANGELOG, tài liệu bàn giao, xuất Excel khi release | `muc_dich` | `CHANGELOG.md`, `docs/handover/`, `releases/vX.Y.Z/` | — |
 
 Mọi báo cáo mở đầu bằng 5 dòng giống nhau:
 
@@ -355,13 +357,24 @@ Muốn biết **vì sao** một việc được làm như vậy:
 |---|---|---|
 | Git, Python 3 | Hook, `trace.py`, script version thiết kế | Có |
 | Claude Code (desktop app hoặc CLI) | Chạy skill và agent | Có |
+| Python `openpyxl`, `pyyaml`, `pillow` | Xuất 4 file Excel (`scripts/office/build_xlsx.py`) | Khi xuất Excel; CI tự cài |
 | Node.js + `docx`, `pptxgenjs` | Xuất `.docx`/`.pptx` trong skill thiết kế | Khi làm tài liệu thiết kế |
 | Python Pillow (numpy tuỳ chọn) | Tạo nền slide | Khi làm `.pptx` |
 | Chrome hoặc Chromium | Chụp màn hình thiết kế (`capture.sh`) | Khi làm tài liệu thiết kế |
-| LibreOffice, `pdftoppm` | Render `.docx`/`.pptx` để kiểm tra | Khi làm tài liệu thiết kế |
+| LibreOffice, `pdftoppm` | Render `.docx`/`.pptx`/`.xlsx` để kiểm tra | Khi xuất tài liệu Office |
 | GitHub (Actions) | Chạy CI | Không, mọi thứ chạy được ở máy |
 
-Nếu `require('docx')` báo lỗi: chạy `npm install docx pptxgenjs` trong một thư mục tạm, rồi chạy script với `NODE_PATH=<thư-mục>/node_modules`.
+Cài một lần (chi tiết: `scripts/office/README.md`):
+
+```bash
+python3 -m pip install --user -r scripts/office/requirements.txt
+```
+
+```bash
+npm install --prefix scripts/office docx pptxgenjs
+```
+
+Rồi chạy script Node với `NODE_PATH=scripts/office/node_modules`.
 
 ---
 

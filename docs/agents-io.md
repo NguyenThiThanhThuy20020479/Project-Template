@@ -45,11 +45,11 @@ Bạn cũng có thể nói thẳng với Claude: "dùng test-writer viết test 
 | Agent | Đầu vào bắt buộc | Đầu vào tuỳ chọn | Được ghi vào | Đầu ra chính (phần "Chi tiết") | Dừng khi |
 |---|---|---|---|---|---|
 | `requirement-analyst` | `nguon`, `loai` (moi/thay-doi) | `req_lien_quan`, `tra_loi` | `docs/requirements/` | Bảng REQ: tên, trạng thái, số AC, câu hỏi mở, có giao diện? | Quá mơ hồ, mâu thuẫn REQ đã duyệt |
-| `architect` | `req` (đã approved) | `cau_hoi`, `rang_buoc` | `docs/adr/`, `api/`, REQ (adrs, apis) | Bảng ADR: vấn đề, phương án chọn/loại, lý do; API đổi; rủi ro | REQ chưa duyệt |
-| `test-writer` | `req` | `ac`, `task`, `loai_test` | `tests/` | Bảng test ↔ AC ↔ kết quả chạy; AC chưa test được | AC mơ hồ, không chạy được test |
-| `bug-fixer` | `bug` | `ban_tot`, `ban_loi`, `log` | `src/`, `tests/`, file BUG, CHANGELOG | Nguyên nhân gốc; test đỏ→xanh; commit; chỗ nghi lỗi tương tự | Không tái hiện được, cần đổi kiến trúc |
+| `architect` | `req` (đã approved) | `cau_hoi`, `rang_buoc` | `docs/adr/`, `api/`, REQ (adrs, apis), `docs/specs/db.yml`, `docs/specs/detail-design/` | Bảng ADR: vấn đề, phương án chọn/loại, lý do; API đổi; rủi ro | REQ chưa duyệt |
+| `test-writer` | `req` | `ac`, `task`, `loai_test` | `tests/`, `docs/specs/unit-test/` | Bảng test ↔ AC ↔ kết quả chạy; AC chưa test được | AC mơ hồ, không chạy được test |
+| `bug-fixer` | `bug` | `ban_tot`, `ban_loi`, `log` | `src/`, `tests/`, `docs/specs/unit-test/` (case hồi quy), file BUG, CHANGELOG | Nguyên nhân gốc; test đỏ→xanh; commit; chỗ nghi lỗi tương tự | Không tái hiện được, cần đổi kiến trúc |
 | `reviewer` | `pham_vi`, `ma` | `trong_tam` | (không ghi gì) | Checklist ĐẠT/KHÔNG ĐẠT; bảng phát hiện CHẶN/NÊN SỬA/GÓP Ý | — |
-| `doc-writer` | `muc_dich` (task-xong/release) | `tu_tag`, `version`, `tai_lieu` | `CHANGELOG.md`, `docs/handover/` | Bảng mã ↔ dòng CHANGELOG; chỗ chưa kiểm chứng | — |
+| `doc-writer` | `muc_dich` (task-xong/release) | `tu_tag`, `version`, `tai_lieu` | `CHANGELOG.md`, `docs/handover/`, file Office trong `releases/vX.Y.Z/` | Bảng mã ↔ dòng CHANGELOG; chỗ chưa kiểm chứng | — |
 
 ## 4. Agent nối nhau thế nào
 

@@ -1,0 +1,66 @@
+# NGUỒN của file Excel "Thiết kế cơ bản" (Basic Design).
+# Người viết: skill design-handoff / design-update (màn hình, item, sự kiện, message), agent architect (API, DB qua db.yml).
+# Xuất Excel: python3 scripts/office/build_xlsx.py basic-design
+# Danh sách chức năng lấy tự động từ docs/requirements/, danh sách API từ api/openapi.yml, bảng DB từ docs/specs/db.yml.
+
+history:            # Lịch sử sửa đổi tài liệu (mới nhất ở cuối)
+  - version: "1.0"
+    date: 2026-12-13
+    author: <Người lập>
+    content: Tạo mới
+
+screens:
+  - id: SCR-001
+    name: Màn hình đăng nhập
+    role: Người dùng chưa đăng nhập
+    description: Cho phép người dùng đăng nhập bằng email và mật khẩu.
+    req: [REQ-001]
+    items:            # Định nghĩa item màn hình
+      - name: Email
+        type: textbox        # textbox | password | button | link | label | table | select | checkbox | radio | image
+        io: input            # input | output | input/output | action
+        required: true
+        format: email, tối đa 255 ký tự
+        default: ""
+        validation: Đúng định dạng email
+        note: ""
+      - name: Mật khẩu
+        type: password
+        io: input
+        required: true
+        format: 8–64 ký tự
+        validation: Không để trống
+      - name: Đăng nhập
+        type: button
+        io: action
+      - name: Quên mật khẩu
+        type: link
+        io: action
+        note: Ngoài phạm vi giai đoạn 1
+    events:           # Xử lý sự kiện
+      - item: Đăng nhập
+        event: click
+        process: |
+          1. Kiểm tra Email, Mật khẩu (validation phía client).
+          2. Gọi POST /auth/login.
+          3. Thành công → chuyển SCR-002 (Trang chủ).
+          4. 401 → hiện MSG-E001. 423 → hiện MSG-E002.
+        api: POST /auth/login
+        messages: [MSG-E001, MSG-E002]
+        req: [REQ-001]
+
+transitions:        # Chuyển màn hình
+  - from: SCR-001
+    to: SCR-002
+    trigger: Đăng nhập thành công
+    condition: API trả 200
+
+messages:
+  - id: MSG-E001
+    type: error        # error | warning | info | confirm
+    text: Email hoặc mật khẩu không đúng.
+    used_in: [SCR-001]
+  - id: MSG-E002
+    type: error
+    text: Tài khoản đang bị khoá. Vui lòng thử lại sau 15 phút.
+    used_in: [SCR-001]

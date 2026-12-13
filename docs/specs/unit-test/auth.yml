@@ -1,0 +1,53 @@
+# NGUỒN Unit test case — mỗi module một file trong docs/specs/unit-test/.
+# Người viết: agent test-writer (mỗi test viết ra → một case ở đây, trường `test` = tên hàm test).
+# Xuất Excel: python3 scripts/office/build_xlsx.py unit-test-case
+history:
+  - {version: "1.0", date: 2026-12-13, author: <Người lập>, content: Tạo mới}
+
+module: MOD-AUTH
+function: AuthService.login
+cases:
+  - id: UT-AUTH-001
+    function: AuthService.login
+    req: REQ-001
+    ac: AC1
+    category: normal        # normal | abnormal | boundary
+    title: Đăng nhập đúng email và mật khẩu
+    precondition: Có user a@x.com, mật khẩu đúng, chưa bị khoá
+    steps: Gọi login("a@x.com", "Dung@123")
+    expected: Trả token; failed_count = 0
+    test: test_REQ001_AC1_dang_nhap_dung
+    priority: high
+  - id: UT-AUTH-002
+    function: AuthService.login
+    req: REQ-001
+    ac: AC2
+    category: abnormal
+    title: Sai mật khẩu
+    precondition: Có user a@x.com
+    steps: Gọi login("a@x.com", "sai")
+    expected: Lỗi INVALID_CREDENTIALS; failed_count tăng 1
+    test: test_REQ001_AC2_sai_mat_khau
+    priority: high
+  - id: UT-AUTH-003
+    function: AuthService.login
+    req: REQ-001
+    ac: AC3
+    category: boundary
+    title: Khoá sau 5 lần sai liên tiếp
+    precondition: failed_count = 4
+    steps: Gọi login với mật khẩu sai lần thứ 5, rồi đăng nhập đúng
+    expected: Lần 5 khoá tài khoản 15 phút; lần đăng nhập đúng tiếp theo trả ACCOUNT_LOCKED
+    test: test_REQ001_AC3_khoa_sau_5_lan
+    priority: high
+  - id: UT-AUTH-004
+    function: AuthService.login
+    req: REQ-001
+    bug: BUG-001
+    category: boundary
+    title: Sai 4 lần vẫn đăng nhập được (hồi quy BUG-001)
+    precondition: failed_count = 3
+    steps: Sai lần thứ 4, sau đó đăng nhập đúng
+    expected: Đăng nhập thành công
+    test: test_BUG001_dang_nhap_dung_sau_4_lan_sai_van_vao_duoc
+    priority: medium

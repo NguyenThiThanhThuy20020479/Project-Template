@@ -49,7 +49,8 @@ Viết ra cho mình một danh sách thay đổi bằng lời (màn hình nào, 
 
 | Nơi | Khi nào phải sửa |
 |---|---|
-| `docs/requirement.md` | Mọi thay đổi hành vi, màn hình, phạm vi, dữ liệu mẫu, việc còn mở. Đọc lại mã màn hình để viết đúng (nhãn, cột, bộ lọc) thay vì nhớ. Chức năng mới ghi mã `[REQ-NNN]` mới; màn hình mới mã `SCR-NNN` mới. |
+| `docs/requirement.md` (Word — phần chung) | Đổi phạm vi, vai trò, quy định chung, phi chức năng, Design System, việc còn mở; thêm/bỏ dòng ở danh sách chức năng tổng quan. Không ghi chi tiết màn hình ở đây. |
+| `docs/specs/basic-design.yml` (Excel Thiết kế cơ bản) | Mọi thay đổi màn hình: item, sự kiện, chuyển màn hình, message. Đọc lại mã màn hình để viết đúng nhãn, cột, bộ lọc. Màn hình mới mã `SCR-NNN` mới. Kiểm tra bằng `python3 scripts/office/build_xlsx.py basic-design --check`. |
 | `docs/requirements/REQ-*.md` | Mọi thay đổi hành vi. Gọi agent `requirement-analyst` với `loai: thay-doi` (REQ đã có) hoặc `loai: moi` (chức năng mới). REQ `approved` bị đổi phải được người dùng duyệt lại. REQ bị bỏ → `deprecated`, không xoá. |
 | `design/pages/`, `design/screenshots/` | Màn hình mới đặt tên `SCR-NNN-slug.*`; màn hình bỏ thì xoá file và ghi "Bỏ SCR-NNN" trong CHANGELOG. |
 | `api/openapi.yml`, ADR | Thay đổi kéo theo API hoặc quyết định kỹ thuật mới → đề xuất gọi agent `architect`. |
@@ -80,11 +81,12 @@ Thường dừng ở đây. Chỉ chốt version khi người dùng yêu cầu.
    python3 <skill>/scripts/bump_version.py <dự-án> X.Y [--date yyyy-mm-dd] [--dry-run]
    ```
    Script: kiểm tra tag/thư mục chưa tồn tại và `[Chưa phát hành]` có nội dung; đổi dòng "Phiên bản … · dd/mm/yyyy" trong `requirement.md`; đổi `[Chưa phát hành]` thành `[X.Y] — ngày` và thêm mục trống mới; tạo `releases/design-vX.Y_<ngày>/` với bản `.md` (`<Tên>_vX.Y.md`, lấy tên theo bản chốt trước) và `screenshots/`. In ra các lệnh tiếp theo. Chạy `--dry-run` trước nếu không chắc.
-3. **Xuất Word và PowerPoint** vào thư mục vừa tạo, theo đúng tên script in ra:
+3. **Xuất Word, PowerPoint và Excel Thiết kế cơ bản** vào thư mục vừa tạo, theo đúng lệnh script in ra (chi tiết: skill `office-docs`):
    - `node <skill>/scripts/md2docx.js docs/requirement.md releases/…/<Tên>_vX.Y.docx [--accent RRGGBB]`
    - PowerPoint: sửa `docs/deck.json` (nếu chưa có, dựng theo `references/deck-spec.md` từ bản `.pptx` trước — đọc text slide cũ để giữ cấu trúc), rồi `node <skill>/scripts/build_deck.js docs/deck.json releases/…/<Tên>_vX.Y.pptx`.
-   - Nếu `require` lỗi: `npm install docx pptxgenjs` trong thư mục tạm, chạy với `NODE_PATH`.
-4. **Kiểm tra bằng mắt:** chuyển `.docx`/`.pptx` sang PDF (LibreOffice), xuất ảnh, xem mọi trang có thay đổi. Chú ý chữ tràn, ảnh đè chữ, bảng vỡ trang.
+   - `python3 scripts/office/build_xlsx.py basic-design --version X.Y --outdir releases/…/`
+   - Nếu `require` lỗi: `npm install --prefix scripts/office docx pptxgenjs`, chạy với `NODE_PATH=scripts/office/node_modules`. Thiếu `openpyxl`: xem `scripts/office/README.md`.
+4. **Kiểm tra bằng mắt:** chuyển `.docx`/`.pptx`/`.xlsx` sang PDF (LibreOffice), xuất ảnh, xem mọi trang có thay đổi. Chú ý chữ tràn, ảnh đè chữ, bảng vỡ trang.
 5. **Commit + tag:** `git add -A`, commit `docs(design): chốt design-vX.Y — <tóm tắt>`, `git tag -a design-vX.Y -m "Thiết kế X.Y — <ngày>"`. Không push nếu người dùng chưa bảo.
 6. **Báo người dùng:** các thay đổi chính (từ CHANGELOG), đường dẫn thư mục bản chốt, đã kiểm tra gì. Gửi file `.docx`/`.pptx` nếu có công cụ gửi file.
 

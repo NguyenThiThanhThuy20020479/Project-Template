@@ -33,6 +33,7 @@ Khuôn đầu vào/đầu ra của các agent: `docs/agents-io.md`.
 - Chỉ làm trong phạm vi task. Phát hiện việc ngoài phạm vi → ghi vào `docs/plan.md` thành task mới, không làm luôn.
 - Cần quyết định kiến trúc chưa có ADR → dừng, đề xuất gọi `architect`.
 - Chạy **toàn bộ** test, phải xanh. Commit theo từng bước hợp lý: `feat(<scope>): <mô tả> [REQ-012]`.
+- Hàm mới hoặc xử lý đổi so với thiết kế → cập nhật `docs/specs/detail-design/<module>.yml` (và `db.yml` nếu đổi bảng) cho khớp code.
 
 ### 4. Review — agent `reviewer`
 - Đầu vào: `pham_vi: main...HEAD`, `ma: REQ-012`.
@@ -45,7 +46,7 @@ Khuôn đầu vào/đầu ra của các agent: `docs/agents-io.md`.
 - Kết quả: dòng CHANGELOG `[Unreleased]` có mã REQ. Commit `docs(changelog): … [REQ-012]`.
 
 ### 6. Kết thúc
-- `python3 scripts/trace.py --check` phải qua.
+- `python3 scripts/trace.py --check` phải qua; `python3 scripts/office/build_xlsx.py all --check` không có cảnh báo mới.
 - Task → `done` trong `docs/plan.md`. Mọi task của REQ đã `done` → REQ `status: done`.
 - Commit `docs(plan): TASK-031 done [REQ-012]`.
 - Đề xuất mở PR theo `.github/pull_request_template.md`, dán 5 dòng đầu báo cáo reviewer.
@@ -77,5 +78,6 @@ Khuôn đầu vào/đầu ra của các agent: `docs/agents-io.md`.
 - [ ] Reviewer ĐẠT (không còn CHẶN)
 - [ ] Mọi commit có mã REQ
 - [ ] CHANGELOG `[Unreleased]` cập nhật
-- [ ] `trace.py --check` qua
+- [ ] `trace.py --check` qua, `build_xlsx.py all --check` không cảnh báo mới
+- [ ] Nguồn Thiết kế chi tiết và Unit test case khớp code và test
 - [ ] `docs/plan.md` và trạng thái REQ cập nhật

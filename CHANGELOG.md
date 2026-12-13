@@ -6,6 +6,8 @@ Mỗi dòng ghi mã REQ liên quan.
 ## [Unreleased]
 ### Added
 - Khung dự án mẫu: quy ước, mẫu REQ/ADR/BUG, agent, skill, script truy vết.
+- Bộ tài liệu Office sinh từ nguồn trong Git: Word yêu cầu tổng quan (phần chung), PPT thiết kế, Excel Thiết kế cơ bản, Thiết kế chi tiết, Unit test case, Báo cáo kết quả unit test (`scripts/office/build_xlsx.py`, skill `office-docs`, nguồn mẫu `docs/specs/`).
+- CI kiểm tra tham chiếu trong nguồn Excel (`build_xlsx.py all --check`).
 
 <!--
 ## [1.0.0] - YYYY-MM-DD

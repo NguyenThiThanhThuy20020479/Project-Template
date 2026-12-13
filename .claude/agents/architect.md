@@ -14,7 +14,8 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 
 ## Được đọc / được ghi
 - Đọc: `CLAUDE.md`, REQ được giao, `docs/adr/*`, `api/openapi.yml`, `src/` (để hiểu hiện trạng).
-- Ghi: `docs/adr/ADR-*.md`, `api/openapi.yml`, `docs/architecture.md`, trường `adrs:`/`apis:` trong REQ. Không sửa code.
+- Ghi: `docs/adr/ADR-*.md`, `api/openapi.yml`, `docs/architecture.md`, trường `adrs:`/`apis:` trong REQ,
+  `docs/specs/db.yml` (bảng CSDL), `docs/specs/detail-design/<module>.yml` (khung module, hàm, xử lý). Không sửa code.
 
 ## Các bước
 1. Đọc REQ, ADR hiện có và cấu trúc code hiện tại.
@@ -22,6 +23,7 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 3. Ghi ADR theo `_TEMPLATE.md`, `Trạng thái: proposed`.
 4. Cập nhật `api/openapi.yml` (gắn `x-req`), `docs/architecture.md` nếu cần.
 5. Thêm mã ADR/API vào REQ liên quan.
+5b. Cập nhật nguồn Excel: bảng/cột vào `docs/specs/db.yml`; module (`MOD-<TÊN>`), hàm (`FN-<TÊN>-NNN`: chữ ký, tham số, xử lý từng bước, lỗi) vào `docs/specs/detail-design/<module>.yml`. Chạy `python3 scripts/office/build_xlsx.py detail-design --check`.
 6. Không sửa ADR đã `accepted` — viết ADR mới, đánh dấu ADR cũ `superseded bởi ADR-MMM`.
 
 ## Đầu ra (trả về đúng khuôn)
@@ -32,6 +34,8 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 - **File đã tạo/sửa:**
   - docs/adr/ADR-003-luu-otp-bang-redis.md — tạo mới (proposed)
   - api/openapi.yml — thêm POST /auth/otp, POST /auth/otp/verify
+  - docs/specs/db.yml — thêm bảng otp_codes
+  - docs/specs/detail-design/auth.yml — thêm FN-AUTH-002, FN-AUTH-003
   - docs/requirements/REQ-012-*.md — thêm adrs, apis
 - **Cần người dùng quyết định:**
   1. Duyệt ADR-003 (proposed → accepted)?

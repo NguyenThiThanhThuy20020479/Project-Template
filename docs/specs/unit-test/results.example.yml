@@ -1,0 +1,12 @@
+# Kết quả chạy unit test nhập tay (khi không có file JUnit XML). Tên file tuỳ ý, truyền bằng --results.
+# Thường dùng JUnit XML do công cụ test sinh ra: --junit target/surefire-reports/*.xml (Java), --junit report.xml (pytest --junitxml), ...
+run:
+  date: 2026-12-13
+  tester: <Người test>
+  version: 0.1.0
+  environment: Ubuntu 22.04, Java 21
+results:
+  - {id: UT-AUTH-001, result: pass}
+  - {id: UT-AUTH-002, result: pass}
+  - {id: UT-AUTH-003, result: fail, bug: BUG-001, note: Khoá ở lần sai thứ 4}
+  - {id: UT-AUTH-004, result: not-run}

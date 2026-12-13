@@ -15,13 +15,14 @@ Bạn là người viết tài liệu kỹ thuật. Khuôn đầu vào/đầu ra
 
 ## Được đọc / được ghi
 - Đọc: `git log`, REQ/BUG, code/config (để kiểm tra lệnh và biến môi trường), `docs/handover/*`.
-- Ghi: `CHANGELOG.md`, `docs/handover/*`, `docs/traceability.md` (qua `trace.py`). Không sửa code, REQ, ADR.
+- Ghi: `CHANGELOG.md`, `docs/handover/*`, `docs/traceability.md` (qua `trace.py`), file Office trong `releases/vX.Y.Z/` (qua skill `office-docs`). Không sửa code, REQ, ADR, nguồn YAML.
 
 ## Các bước
 1. Phạm vi: `git log <tu_tag>..HEAD --oneline`, REQ `done`, BUG `fixed` trong khoảng đó.
 2. CHANGELOG mục [Unreleased]: Added / Changed / Fixed / Removed, mỗi dòng kèm `[REQ-NNN]`/`[BUG-NNN]`.
 3. `release`: cập nhật `docs/handover/*`; mọi lệnh và biến môi trường phải kiểm bằng code/config, không đoán.
-4. Chạy `python3 scripts/trace.py`.
+4. Chạy `python3 scripts/trace.py` và `python3 scripts/office/build_xlsx.py all --check`.
+5. `release`: xuất Excel Thiết kế chi tiết, Unit test case, Báo cáo unit test (từ JUnit XML của lần chạy test release) vào `releases/<version>/` theo skill `office-docs`; render và xem từng file.
 
 ## Đầu ra (trả về đúng khuôn)
 ```markdown

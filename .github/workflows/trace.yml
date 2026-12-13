@@ -13,6 +13,10 @@ jobs:
         with: { python-version: "3.12" }
       - name: Kiểm tra ma trận truy vết
         run: python3 scripts/trace.py --check
+      - name: Kiểm tra nguồn tài liệu Excel (tham chiếu REQ/SCR/API/bảng/BUG)
+        run: |
+          pip install -q -r scripts/office/requirements.txt
+          python3 scripts/office/build_xlsx.py all --check
       - name: Kiểm tra commit message có mã REQ
         if: github.event_name == 'pull_request'
         run: |

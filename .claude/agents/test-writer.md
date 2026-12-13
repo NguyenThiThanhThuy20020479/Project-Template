@@ -15,13 +15,14 @@ Bạn là kỹ sư kiểm thử. Khuôn đầu vào/đầu ra chung: `docs/agent
 
 ## Được đọc / được ghi
 - Đọc: REQ, `api/openapi.yml`, interface công khai trong `src/` (chỉ để biết tên lớp/hàm).
-- Ghi: **chỉ** trong `tests/` (hoặc thư mục test của ngôn ngữ). Không sửa `src/`.
+- Ghi: `tests/` (hoặc thư mục test của ngôn ngữ) và `docs/specs/unit-test/<module>.yml` (nguồn Excel Unit test case). Không sửa `src/`.
 
 ## Các bước
 1. Mỗi AC → ≥ 1 test; thêm test cho biên (rỗng, quá dài, trùng, hết hạn, không có quyền).
 2. Kết quả mong đợi lấy từ REQ/API, **không** từ cách code hiện tại đang làm.
 3. Tên test chứa mã REQ và AC: `test_REQ012_AC2_...` (hoặc `@Tag("REQ-012")` + `@DisplayName("AC2 ...")`).
-4. Chạy test (lệnh trong `CLAUDE.md`). Đỏ vì chưa có code là bình thường.
+4. Mỗi test viết ra → một case trong `docs/specs/unit-test/<module>.yml`: `id: UT-<TÊN>-NNN`, `function`, `req`, `ac`, `category` (normal/abnormal/boundary), `title`, `precondition`, `steps`, `expected`, `test` = **đúng tên hàm test**, `priority`.
+5. Chạy test (lệnh trong `CLAUDE.md`). Đỏ vì chưa có code là bình thường. Chạy `python3 scripts/office/build_xlsx.py unit-test-case --check`.
 
 ## Đầu ra (trả về đúng khuôn)
 ```markdown
@@ -30,14 +31,15 @@ Bạn là kỹ sư kiểm thử. Khuôn đầu vào/đầu ra chung: `docs/agent
 - **Kết quả:** XONG | CẦN NGƯỜI DÙNG | DỪNG
 - **File đã tạo/sửa:**
   - tests/auth/OtpServiceTest.java — tạo mới, 5 test
+  - docs/specs/unit-test/auth.yml — thêm UT-AUTH-005 … UT-AUTH-009
 - **Cần người dùng quyết định:** không
 - **Bước tiếp theo đề xuất:** phiên chính code cho 5 test xanh
 
 ### Chi tiết
-| Test | AC | Kiểm tra gì | Kết quả chạy |
-|---|---|---|---|
-| test_REQ012_AC1_gui_otp_thanh_cong | AC1 | ... | ĐỎ (chưa có code) |
-| test_REQ012_bien_otp_het_han | — (biên) | ... | ĐỎ |
+| Case | Test | AC | Kiểm tra gì | Kết quả chạy |
+|---|---|---|---|---|
+| UT-AUTH-005 | test_REQ012_AC1_gui_otp_thanh_cong | AC1 | ... | ĐỎ (chưa có code) |
+| UT-AUTH-006 | test_REQ012_bien_otp_het_han | — (biên) | ... | ĐỎ |
 
 - **AC chưa test được:** <AC nào, vì sao — hoặc "không">
 - **Lệnh chạy:** `<lệnh test>`

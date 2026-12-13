@@ -1,0 +1,23 @@
+# Xuất tài liệu Office
+
+| Tài liệu | Nguồn trong Git | Lệnh xuất |
+|---|---|---|
+| Word — Yêu cầu tổng quan (phần chung) | `docs/requirement.md` | `node .claude/skills/design-update/scripts/md2docx.js docs/requirement.md <out>.docx` |
+| PPT — Trình bày thiết kế | `docs/deck.json` + `design/screenshots/` | `node .claude/skills/design-update/scripts/build_deck.js docs/deck.json <out>.pptx` |
+| Excel — Thiết kế cơ bản | `docs/specs/basic-design.yml`, `db.yml`, REQ, `api/openapi.yml` | `python3 scripts/office/build_xlsx.py basic-design` |
+| Excel — Thiết kế chi tiết | `docs/specs/detail-design/*.yml`, `db.yml` | `python3 scripts/office/build_xlsx.py detail-design` |
+| Excel — Unit test case | `docs/specs/unit-test/*.yml` | `python3 scripts/office/build_xlsx.py unit-test-case` |
+| Excel — Báo cáo unit test | test case + JUnit XML (hoặc YAML kết quả) | `python3 scripts/office/build_xlsx.py unit-test-report --junit <file.xml>` |
+
+Mặc định file Excel ghi vào `build/docs/` (không vào Git). Khi chốt version, ghi vào `releases/…` bằng `--outdir`.
+`python3 scripts/office/build_xlsx.py all --check` chỉ kiểm tra tham chiếu (REQ, SCR, API, bảng, message, BUG, tên hàm test).
+
+## Cài công cụ (một lần)
+
+```bash
+python3 -m pip install --user -r scripts/office/requirements.txt
+npm install --prefix scripts/office docx pptxgenjs
+```
+
+Chạy script Node với `NODE_PATH=scripts/office/node_modules` (thư mục này đã nằm trong `.gitignore`).
+Kiểm tra bằng mắt: `soffice --headless --convert-to pdf <file>` rồi mở PDF.

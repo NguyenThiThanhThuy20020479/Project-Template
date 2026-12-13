@@ -1,0 +1,16 @@
+# NGUỒN định nghĩa CSDL — dùng chung cho Thiết kế cơ bản (danh sách bảng) và Thiết kế chi tiết (định nghĩa cột).
+# Người viết: agent architect.
+tables:
+  - name: users
+    logical: Người dùng
+    description: Tài khoản đăng nhập hệ thống.
+    req: [REQ-001]
+    columns:
+      - {name: id, logical: Mã người dùng, type: BIGINT, pk: true, nullable: false, note: Tự tăng}
+      - {name: email, logical: Email, type: VARCHAR, length: 255, nullable: false, unique: true}
+      - {name: password_hash, logical: Mật khẩu đã băm, type: VARCHAR, length: 100, nullable: false, note: bcrypt}
+      - {name: failed_count, logical: Số lần sai liên tiếp, type: INT, nullable: false, default: "0"}
+      - {name: locked_until, logical: Khoá đến, type: TIMESTAMP, nullable: true}
+      - {name: created_at, logical: Ngày tạo, type: TIMESTAMP, nullable: false, default: CURRENT_TIMESTAMP}
+    indexes:
+      - {name: uq_users_email, columns: [email], unique: true}
