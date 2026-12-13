@@ -68,7 +68,7 @@ python3 scripts/office/build_xlsx.py common-message --version X.Y --outdir <dir>
 python3 scripts/office/build_xlsx.py detail-design  --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py unit-test-case --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py unit-test-report --version X.Y.Z --outdir releases/vX.Y.Z --junit "<đường dẫn JUnit XML>"
-python3 scripts/office/build_xlsx.py erd            --version X.Y.Z --outdir releases/vX.Y.Z   # cần Graphviz
+python3 scripts/office/build_xlsx.py erd            --version X.Y.Z --outdir releases/vX.Y.Z   # sơ đồ vẽ bằng skill erd, kèm .png/.svg
 python3 scripts/office/build_xlsx.py common-message --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py env-config     --version X.Y.Z --outdir releases/vX.Y.Z
 node .claude/skills/design-update/scripts/md2docx.js docs/handover/build-handbook.md releases/vX.Y.Z/<MÃ>_BuildHandbook_vX.Y.Z.docx --accent 1F4E78
@@ -87,7 +87,7 @@ JUnit XML: Java `target/surefire-reports/*.xml`, pytest `--junitxml=report.xml`,
 - **Hướng dẫn build**: mọi lệnh trong `build-handbook.md` phải chạy thử được trên repo hiện tại trước khi xuất bản giao khách.
 
 ## Điều kiện dừng
-- Thiếu công cụ (`openpyxl`, `docx`, `pptxgenjs`, Graphviz, LibreOffice) → hướng dẫn cài theo `scripts/office/README.md`, không tự cài vào hệ thống khi chưa hỏi.
+- Thiếu công cụ (`openpyxl`, `pillow`, `docx`, `pptxgenjs`, LibreOffice) → hướng dẫn cài theo `scripts/office/README.md`, không tự cài vào hệ thống khi chưa hỏi.
 - Báo cáo unit test mà không có kết quả chạy thật → không bịa kết quả; hỏi người dùng file JUnit hoặc cho chạy test.
 - `_meta.yml` còn `<...>` khi xuất bản gửi khách → hỏi người dùng thông tin trang bìa.
 

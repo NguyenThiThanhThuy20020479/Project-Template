@@ -157,7 +157,7 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
     ├── settings.json          Quyền và hook của Claude
     ├── hooks/check-commit-msg.py
     ├── agents/                6 agent
-    └── skills/                8 skill
+    └── skills/                9 skill
 ```
 
 ### Ai được ghi vào đâu
@@ -211,6 +211,7 @@ Skill là **quy trình của một pha**, nằm ở `.claude/skills/<tên>/SKILL
 | `bug-fix` | Có báo lỗi, log hoặc test đỏ | `bug-fixer` → `reviewer` | BUG đã sửa, có test hồi quy |
 | `release-handover` | Ra bản phần mềm | `doc-writer` | CHANGELOG, `docs/handover/`, biên bản nghiệm thu, 3 Excel (thiết kế chi tiết, UT case, UT report), tag `vX.Y.Z` |
 | `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | 2 Word (yêu cầu tổng quan, hướng dẫn build), PPT, 7 Excel (thiết kế cơ bản, chi tiết, CSDL/ERD, UT case, UT report, message, cấu hình env) |
+| `erd` | Vẽ sơ đồ CSDL, thêm/đổi bảng, cần ảnh ERD | — | Ảnh PNG/SVG từ `docs/specs/db.yml` (Python thuần, không cần Graphviz) |
 
 > `design-handoff` và `design-update` là **bản của dự án**, được chỉnh từ hai skill cá nhân `design-to-handoff` và `design-doc-update` cho khớp quy ước này (mã SCR/REQ, tag `design-vX.Y`, commit qua được hook).
 > Trong repo này luôn dùng bản của dự án. Bản cá nhân không biết về tag, CHANGELOG và hook của repo.
@@ -362,7 +363,6 @@ Muốn biết **vì sao** một việc được làm như vậy:
 | Node.js + `docx`, `pptxgenjs` | Xuất `.docx`/`.pptx` trong skill thiết kế | Khi làm tài liệu thiết kế |
 | Python Pillow (numpy tuỳ chọn) | Tạo nền slide | Khi làm `.pptx` |
 | Chrome hoặc Chromium | Chụp màn hình thiết kế (`capture.sh`) | Khi làm tài liệu thiết kế |
-| Graphviz (`dot`) | Vẽ sơ đồ ERD | Khi xuất ERD |
 | LibreOffice, `pdftoppm` | Render `.docx`/`.pptx`/`.xlsx` để kiểm tra | Khi xuất tài liệu Office |
 | GitHub (Actions) | Chạy CI | Không, mọi thứ chạy được ở máy |
 

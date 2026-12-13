@@ -5,7 +5,7 @@
   python3 scripts/office/build_xlsx.py detail-design
   python3 scripts/office/build_xlsx.py unit-test-case
   python3 scripts/office/build_xlsx.py unit-test-report  (--junit a.xml [b.xml ...] | --results file.yml) [--tester X]
-  python3 scripts/office/build_xlsx.py erd               # cần Graphviz (dot) để vẽ sơ đồ
+  python3 scripts/office/build_xlsx.py erd               # sơ đồ vẽ bằng skill erd (không cần Graphviz)
   python3 scripts/office/build_xlsx.py common-message
   python3 scripts/office/build_xlsx.py env-config         [--env-example]   # --env-example: ghi lại .env.example
   python3 scripts/office/build_xlsx.py all ...            # tất cả (report chỉ khi có --junit/--results)
@@ -659,66 +659,18 @@ def env_example_text(src):
 
 # ---------------------------------------------------------------- Thiết kế CSDL (ERD)
 
-def db_relations(tables):
-    """Quan hệ suy ra từ cột có fk. Trả về list dict và cảnh báo tham chiếu sai."""
-    cols = {t.get("name"): {c.get("name"): c for c in t.get("columns") or []} for t in tables}
-    rels = []
-    for t in tables:
-        for c in t.get("columns") or []:
-            fk = c.get("fk")
-            if not fk: continue
-            pt, pc = fk.get("table"), fk.get("column", "id")
-            if pt not in cols: warn(f"erd: {t.get('name')}.{c.get('name')} trỏ tới bảng {pt} không có trong db.yml"); continue
-            if pc not in cols[pt]: warn(f"erd: {t.get('name')}.{c.get('name')} trỏ tới cột {pt}.{pc} không tồn tại")
-            rels.append({"parent": pt, "pcol": pc, "child": t.get("name"), "ccol": c.get("name"),
-                         "kind": "1-1" if c.get("unique") else "1-N", "optional": c.get("nullable") is not False,
-                         "on_delete": fk.get("on_delete") or "", "name": fk.get("name") or f"fk_{t.get('name')}_{c.get('name')}"})
-    return rels
-
-def erd_dot(tables, rels):
-    e = lambda v: html.escape(s(v))
-    fk_cols = {(r["child"], r["ccol"]) for r in rels}
-    out = ['digraph ERD {', '  graph [rankdir=LR, splines=spline, nodesep=0.6, ranksep=1.1, bgcolor=white, pad=0.3];',
-           '  node [shape=plaintext, fontname="DejaVu Sans", fontsize=10];',
-           '  edge [fontname="DejaVu Sans", fontsize=9, color="#1F4E78", dir=both];']
-    groups = {}
-    for t in tables: groups.setdefault(s(t.get("group")), []).append(t)
-    for gi, (g, ts) in enumerate(groups.items()):
-        if g: out += [f'  subgraph cluster_{gi} {{', f'    label="{e(g)}"; fontname="DejaVu Sans"; fontsize=11; fontcolor="#1F4E78";',
-                      '    style="rounded,dashed"; color="#9DB7D5";']
-        for t in ts:
-            rows = []
-            for c in t.get("columns") or []:
-                key = ("PK " if c.get("pk") else "") + ("FK" if (t.get("name"), c.get("name")) in fk_cols else "")
-                typ = s(c.get("type")) + (f"({c.get('length')})" if c.get("length") else "")
-                name = f"<B>{e(c.get('name'))}</B>" if c.get("pk") else e(c.get("name"))
-                if c.get("nullable") is False and not c.get("pk"): name += " *"
-                key_html = f'<FONT COLOR="#C00000">{key.strip()}</FONT>' if key.strip() else " "
-                rows.append(f'<TR><TD ALIGN="LEFT" PORT="{e(c.get("name"))}_l">{key_html}</TD>'
-                            f'<TD ALIGN="LEFT">{name}</TD><TD ALIGN="LEFT" PORT="{e(c.get("name"))}_r"><FONT COLOR="#666666">{e(typ)}</FONT></TD></TR>')
-            label = ('<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1F4E78">'
-                     f'<TR><TD COLSPAN="3" BGCOLOR="#1F4E78"><FONT COLOR="white"><B>{e(t.get("name"))}</B></FONT><BR/>'
-                     f'<FONT COLOR="#DDEBF7" POINT-SIZE="9">{e(t.get("logical"))}</FONT></TD></TR>' + "".join(rows) + '</TABLE>>')
-            out.append(f'    "{e(t.get("name"))}" [label={label}];')
-        if g: out.append('  }')
-    for r in rels:
-        head = ("tee" if r["kind"] == "1-1" else "crow") + ("odot" if r["optional"] else "tee")
-        out.append(f'  "{r["parent"]}":"{r["pcol"]}_r":e -> "{r["child"]}":"{r["ccol"]}_l":w [arrowtail=teetee, arrowhead={head}];')
-    out.append('}')
-    return "\n".join(out)
-
-def render_erd(dot_src, png):
-    if not shutil.which("dot"):
-        warn("erd: không có Graphviz (dot) — sheet ERD sẽ không có hình. Cài: sudo apt install graphviz / brew install graphviz")
-        return None
-    r = subprocess.run(["dot", "-Tpng", "-Gdpi=110", "-o", str(png)], input=dot_src, text=True, capture_output=True)
-    if r.returncode != 0: warn(f"erd: dot lỗi: {r.stderr.strip()[:200]}"); return None
-    return png
+def load_draw_erd():
+    """Bộ vẽ ERD của skill erd (Python thuần + Pillow, không cần Graphviz)."""
+    sys.path.insert(0, str(ROOT / ".claude" / "skills" / "erd" / "scripts"))
+    import draw_erd
+    return draw_erd
 
 def build_erd(wb, meta, version, date, outdir=None):
     src = load_db()
     tables, reqs = src.get("tables") or [], load_ids("docs/requirements", "REQ")
-    rels = db_relations(tables)
+    draw_erd = load_draw_erd()
+    rels, problems = draw_erd.relations(tables)
+    for pr in problems: warn(f"erd: {pr}")
     seen = set()
     for t in tables:
         n = t.get("name")
@@ -742,15 +694,15 @@ def build_erd(wb, meta, version, date, outdir=None):
 
     ws = new_sheet(wb, "ERD"); title(ws, "SƠ ĐỒ QUAN HỆ THỰC THỂ (ERD)")
     ws.page_setup.paperSize = ws.PAPERSIZE_A3
-    ws.cell(row=2, column=1, value="PK: khoá chính · FK: khoá ngoại · *: bắt buộc (NOT NULL) · Đầu chân chim: phía nhiều · Vòng tròn: không bắt buộc"
+    ws.cell(row=2, column=1, value="Vẽ tự động từ docs/specs/db.yml (skill erd). Chú giải ở cuối hình."
             ).font = Font(name=FONT, size=9, italic=True, color="666666")
-    dot_src = erd_dot(tables, rels)
     if outdir is not None and tables:
-        tmp = Path(tempfile.mkdtemp()) / "erd.png"
-        png = render_erd(dot_src, tmp)
-        if png:
+        png = Path(tempfile.mkdtemp()) / "erd.png"
+        for n in draw_erd.draw(tables, png=png, svg=outdir / "_erd.svg"):
+            if "trỏ tới" not in n: warn(f"erd: {n}")
+        if png.exists():
             from openpyxl.drawing.image import Image
-            img = Image(str(png)); ratio = min(1, 1400 / img.width)
+            img = Image(str(png)); ratio = min(1, 1300 / img.width)
             img.width, img.height = int(img.width * ratio), int(img.height * ratio)
             ws.add_image(img, "A4")
             outdir.mkdir(parents=True, exist_ok=True)
@@ -829,8 +781,9 @@ def main():
         out = Path(a.out) if a.out else ROOT / a.outdir / f"{meta.get('project_code') or 'PROJECT'}_{DOCS[d][1]}_v{version}.xlsx"
         if "<" in out.name: out = out.with_name(re.sub(r"<[^>]*>", "PROJECT", out.name))
         out.parent.mkdir(parents=True, exist_ok=True); wb.save(out)
-        if d == "erd" and (out.parent / "_erd.png").exists():   # hình sơ đồ đi kèm, cùng tên file Excel
-            (out.parent / "_erd.png").replace(out.with_suffix(".png"))
+        if d == "erd":   # hình sơ đồ đi kèm, cùng tên file Excel
+            for ext in (".png", ".svg"):
+                if (out.parent / f"_erd{ext}").exists(): (out.parent / f"_erd{ext}").replace(out.with_suffix(ext))
         print(f"Đã ghi {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}  ({len(wb.sheetnames)} sheet)")
 
     for w in dict.fromkeys(WARN): print(f"! {w}", file=sys.stderr)

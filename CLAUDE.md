@@ -30,7 +30,7 @@
   Gọi agent phải truyền đủ đầu vào bắt buộc; agent trả báo cáo theo khuôn trong `docs/agents-io.md`.
   Kết quả `CẦN NGƯỜI DÙNG` → hỏi người dùng; `DỪNG` → báo lý do, không tự làm thay.
 - Skill (`.claude/skills/`): requirement-intake → task-breakdown → implement-task (mỗi task) → release-handover; khi có lỗi: bug-fix.
-- Tài liệu Office (Word, PPT, 4 Excel): skill `office-docs`. Code đổi thì cập nhật `docs/specs/detail-design/`; test mới thì thêm case vào `docs/specs/unit-test/`.
+- Tài liệu Office (2 Word, PPT, 7 Excel): skill `office-docs`. Vẽ sơ đồ CSDL: skill `erd` (từ `docs/specs/db.yml`). Code đổi thì cập nhật `docs/specs/detail-design/`; test mới thì thêm case vào `docs/specs/unit-test/`.
   Message mới → `messages.yml` (code chỉ dùng mã). Biến môi trường mới → `config.yml` + sinh lại `.env.example`; không ghi bí mật thật.
 - Thiết kế UI: skill `design-handoff` (lần đầu → design-v1.0), `design-update` (thay đổi, chốt design-vX.Y).
   Đây là bản của dự án — **dùng hai skill này, không dùng `design-to-handoff`/`design-doc-update` cá nhân** (tag, CHANGELOG và commit khác quy ước repo).

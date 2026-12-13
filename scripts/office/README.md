@@ -21,7 +21,6 @@ Mặc định file Excel ghi vào `build/docs/` (không vào Git). Khi chốt ve
 ```bash
 python3 -m pip install --user -r scripts/office/requirements.txt
 npm install --prefix scripts/office docx pptxgenjs
-sudo apt install graphviz      # hoặc: brew install graphviz — vẽ sơ đồ ERD
 ```
 
 Chạy script Node với `NODE_PATH=scripts/office/node_modules` (thư mục này đã nằm trong `.gitignore`).
