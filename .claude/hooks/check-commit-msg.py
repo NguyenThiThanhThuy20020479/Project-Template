@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: chặn `git commit -m "..."` thiếu mã REQ/BUG (trừ chore/docs/ci/build/style).
+"""PreToolUse hook: chặn `git commit -m "..."` thiếu mã định danh theo docs/id-scheme.yml (mục commit).
 Nhận JSON của Claude Code qua stdin. Exit 2 = chặn, nội dung stderr được gửi lại cho Claude."""
 import json, re, shlex, sys
+from pathlib import Path
 
-ALLOWED_NO_REQ = ("chore", "docs", "ci", "build", "style", "test", "Merge", "Revert")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+try:
+    import ids
+    check = ids.load().commit_check
+except Exception:  # thiếu/ hỏng scripts/ids.py → quy tắc mặc định REQ/BUG
+    def check(msg):
+        subject = msg.strip().splitlines()[0] if msg.strip() else ""
+        if re.search(r"(REQ|BUG)-\d{3,}", msg) or subject.startswith(
+                ("chore", "docs", "ci", "build", "style", "test", "Merge", "Revert")):
+            return True, ""
+        return False, f"Commit message thiếu mã REQ-NNN/BUG-NNN: \"{subject}\". Xem docs/conventions.md."
 
 try:
     data = json.load(sys.stdin)
@@ -26,10 +37,8 @@ for i, t in enumerate(tokens):
 if not msgs:  # commit -F file / heredoc: để git commit-msg hook kiểm tra
     sys.exit(0)
 
-subject = msgs[0].strip().splitlines()[0] if msgs[0].strip() else ""
-if re.search(r"(REQ|BUG)-\d{3,}", " ".join(msgs)) or subject.startswith(ALLOWED_NO_REQ):
+ok, why = check("\n\n".join(msgs))
+if ok:
     sys.exit(0)
-print(f"Commit bị chặn: tiêu đề '{subject}' thiếu mã REQ-NNN/BUG-NNN. "
-      "Thêm [REQ-NNN] hoặc [BUG-NNN], hoặc dùng kiểu chore/docs/ci/build/style/test. Xem docs/conventions.md.",
-      file=sys.stderr)
+print(f"Commit bị chặn. {why}", file=sys.stderr)
 sys.exit(2)

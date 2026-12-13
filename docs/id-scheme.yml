@@ -1,0 +1,88 @@
+# Quy ước mã định danh của toàn dự án — NGUỒN DUY NHẤT.
+# Hook commit, CI, scripts/trace.py, scripts/office/build_xlsx.py và scripts/rename_ids.py đều đọc file này.
+#
+# Đổi quy ước (vd. REQ-NNN → FR-NNNN): viết ADR, sửa `pattern` ở đây, rồi đổi mã trong dữ liệu bằng
+#   python3 scripts/rename_ids.py plan --kind REQ --to 'FR-{n:04d}' -o docs/id-renames/<ngày>-req.yml
+#   python3 scripts/rename_ids.py apply docs/id-renames/<ngày>-req.yml            # chạy thử
+#   python3 scripts/rename_ids.py apply docs/id-renames/<ngày>-req.yml --write    # áp dụng
+# Giai đoạn chuyển tiếp có thể cho pattern nhận cả hai dạng: '(?:REQ-\d{3,}|FR-\d{4})'.
+# Chi tiết: docs/conventions.md, mục "Đổi mã định danh".
+#
+# Mỗi loại mã:
+#   name     tên gọi
+#   pattern  biểu thức chính quy (Python) của MỘT mã đầy đủ; viết trong dấu nháy đơn
+#   example  ví dụ (phải khớp pattern — script tự kiểm)
+#   files    thư mục có file mang tên bắt đầu bằng mã (vd. REQ-001-dang-nhap.md); tuỳ chọn
+#   loose    true: tên test được viết liền, bỏ dấu nối (REQ-001 → test_REQ001_…)
+#   types    (riêng MSG) chữ cái loại trong nhóm (?P<type>…) → giá trị `type` trong messages.yml
+# Chỉ sửa file này bằng tay. Định dạng được giữ đơn giản (mapping lồng nhau, danh sách [a, b])
+# để script đọc được cả khi máy không có PyYAML.
+
+version: 1
+
+ids:
+  REQ:
+    name: Yêu cầu
+    pattern: 'REQ-\d{3,}'
+    example: 'REQ-012'
+    files: docs/requirements
+    loose: true
+  BUG:
+    name: Lỗi
+    pattern: 'BUG-\d{3,}'
+    example: 'BUG-007'
+    files: docs/bugs
+    loose: true
+  SCR:
+    name: Màn hình
+    pattern: 'SCR-\d{3,}'
+    example: 'SCR-005'
+    files: design
+  ADR:
+    name: Quyết định kỹ thuật
+    pattern: 'ADR-\d{3,}'
+    example: 'ADR-003'
+    files: docs/adr
+  TASK:
+    name: Task
+    pattern: 'TASK-\d{3,}'
+    example: 'TASK-031'
+  API:
+    name: API (trường x-id trong api/openapi.yml)
+    pattern: 'API-\d{3,}'
+    example: 'API-001'
+  MOD:
+    name: Module
+    pattern: 'MOD-[A-Z][A-Z0-9]*'
+    example: 'MOD-AUTH'
+  FN:
+    name: Hàm
+    pattern: 'FN-[A-Z][A-Z0-9]*-\d{3}'
+    example: 'FN-AUTH-001'
+  UT:
+    name: Unit test case
+    pattern: 'UT-[A-Z][A-Z0-9]*-\d{3}'
+    example: 'UT-AUTH-001'
+  MSG:
+    name: Message
+    pattern: 'MSG-(?P<type>[EWIC])\d{3}'
+    example: 'MSG-E101'
+    types: {E: error, W: warning, I: info, C: confirm}
+  ENV:
+    name: Biến môi trường
+    pattern: '[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*'
+    example: 'DB_URL'
+
+# Commit message phải chứa ít nhất một mã thuộc các loại `require`,
+# trừ khi tiêu đề bắt đầu bằng một kiểu trong `free_types` (cùng Merge, Revert, fixup!, squash!).
+commit:
+  require: [REQ, BUG]
+  free_types: [chore, docs, ci, build, style, test]
+
+# scripts/rename_ids.py không sửa các đường dẫn này. Mã cũ còn nhắc ở đây được liệt kê ra, không đổi.
+#   exclude   bản đã gửi khách, lịch sử đã phát hành, ADR (không sửa ADR cũ), file tự sinh, bảng ánh xạ
+#   examples  hướng dẫn và công cụ: mã trong đó là VÍ DỤ minh hoạ quy ước (REQ-012, MSG-E101…), không phải dữ liệu
+#             dự án. Khi đổi quy ước, sửa ví dụ ở đây bằng tay cho khớp dạng mới.
+rename:
+  exclude: [releases/, CHANGELOG.md, docs/DESIGN-CHANGELOG.md, docs/adr/, docs/traceability.md, docs/id-scheme.yml, docs/id-renames/]
+  examples: [README.md, '*README.md', '*_TEMPLATE.md', CLAUDE.md, docs/conventions.md, docs/agents-io.md, scripts/, .claude/, .githooks/, .github/]

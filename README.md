@@ -133,6 +133,8 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
 │
 ├── docs/
 │   ├── conventions.md         Quy ước: mã ID, trạng thái, branch, commit, tag
+│   ├── id-scheme.yml          Định dạng mọi loại mã — nguồn duy nhất cho hook, CI, script
+│   ├── id-renames/            Bảng ánh xạ mã cũ → mã mới mỗi lần đổi (tạo khi cần)
 │   ├── agents-io.md           Đầu vào / báo cáo của từng agent
 │   ├── requirement.md         Yêu cầu tổng quan phần chung → Word (do design-handoff tạo)
 │   ├── DESIGN-CHANGELOG.md    Lịch sử thiết kế, tag design-vX.Y (do design-handoff tạo)
@@ -166,6 +168,8 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
 │   └── vX.Y.Z/                bộ phần mềm: Word hướng dẫn build + 7 Excel
 │
 ├── scripts/trace.py           Tạo ma trận truy vết và kiểm tra
+├── scripts/ids.py             Đọc docs/id-scheme.yml, kiểm commit message (dùng chung)
+├── scripts/rename_ids.py      Đổi mã hàng loạt trên toàn repo (chạy thử / --write)
 ├── scripts/office/
 │   ├── build_xlsx.py          Xuất 9 file Excel, kiểm tra tham chiếu (--check)
 │   ├── draw_screenflow.py     Vẽ sơ đồ màn hình (PNG/SVG)
@@ -220,6 +224,24 @@ Quy tắc:
 - REQ đã `approved` trở lên **phải có test**. BUG đã `fixed` **phải có test hồi quy**. CI sẽ kiểm tra.
 - Tên test chứa mã để script nhận ra: `test_REQ012_AC2_...`, `test_BUG007_...`, hoặc `@Tag("REQ-012")`.
 - Nội dung chỉ viết ở **một nơi**, chỗ khác ghi mã: màn hình và API ghi `MSG-…` chứ không chép câu thông báo; hàm ghi tên bảng chứ không chép định nghĩa cột.
+
+### Đổi mã hoặc đổi quy ước mã
+
+Định dạng của từng loại mã khai báo **một chỗ**: [`docs/id-scheme.yml`](docs/id-scheme.yml). Hook commit, CI, `trace.py`, `build_xlsx.py` cùng đọc file này, và báo mọi mã sai quy ước.
+
+```bash
+python3 scripts/ids.py show                                                    # xem quy ước đang dùng
+python3 scripts/rename_ids.py apply --map MSG-E101=MSG-E201                    # đổi vài mã: chạy thử
+python3 scripts/rename_ids.py apply --map MSG-E101=MSG-E201 --write            # rồi ghi
+python3 scripts/rename_ids.py plan --kind REQ --to 'FR-{n:04d}' -o docs/id-renames/2026-12-13-req.yml   # đổi quy ước: lập bảng ánh xạ
+```
+
+- `rename_ids.py` đổi ở mọi nơi: nguồn tài liệu, API, code, test, tên file, cả dạng viết liền trong tên test (`test_REQ001_…`). Đổi chéo được, và dừng nếu mã mới trùng mã đã có.
+- Không đụng `releases/`, ADR, CHANGELOG đã phát hành, lịch sử Git; mã cũ còn ở đó được liệt kê ra.
+- Mã đã gửi khách thì không đổi: tạo mã mới, để mã cũ `deprecated`.
+- Đổi quy ước cho cả dự án: viết ADR trước, lập bảng ánh xạ, sửa pattern, áp dụng, sửa ví dụ trong hướng dẫn. Từng bước: `docs/conventions.md`, mục "Đổi mã định danh".
+
+Hoặc chỉ cần nói với Claude: *"đổi MSG-E101 thành MSG-E201"*, *"đổi mã yêu cầu sang dạng FR-0001"*.
 
 Mẫu có sẵn: `docs/requirements/_TEMPLATE.md`, `docs/adr/_TEMPLATE.md`, `docs/bugs/_TEMPLATE.md`.
 Ví dụ đã nối với nhau: `REQ-001` ↔ `SCR-001`, `SCR-002` ↔ `API-001`, `API-002` ↔ `FN-AUTH-001` ↔ bảng `users`, `login_histories` ↔ `MSG-E101`, `MSG-E102` ↔ `UT-AUTH-001..004` ↔ `BUG-001`.
@@ -380,11 +402,11 @@ Claude không tự tạo tag hay push. Bạn phải nói "chốt" hoặc "releas
 
 | Chốt | Chạy khi | Chặn gì |
 |---|---|---|
-| `.claude/hooks/check-commit-msg.py` | Claude chạy `git commit` | Message thiếu `REQ-NNN`/`BUG-NNN` (trừ các kiểu chore/docs/ci/build/style/test) |
+| `.claude/hooks/check-commit-msg.py` | Claude chạy `git commit` | Message thiếu mã REQ/BUG theo `docs/id-scheme.yml` (trừ các kiểu chore/docs/ci/build/style/test) |
 | `.githooks/commit-msg` | Bất kỳ ai commit (cần `core.hooksPath`) | Như trên |
 | `.claude/settings.json` | Claude chạy `git push`, `git tag`, `git merge` | Luôn phải hỏi bạn trước |
 | `scripts/trace.py --check` | Cuối mỗi task, mỗi lần sửa lỗi, khi release | REQ đã duyệt chưa có test, BUG đã sửa chưa có test hồi quy, tham chiếu SCR/ADR/REQ không tồn tại |
-| `scripts/office/build_xlsx.py all --check` | Cuối mỗi task, khi chốt version | Tham chiếu tới REQ, SCR, API, bảng, cột, message, BUG không tồn tại; test case trỏ tới hàm test chưa có; REQ đã duyệt chưa có test case; khoá ngoại sai; bí mật ghi giá trị thật trong `config.yml`; `.env.example` lệch nguồn |
+| `scripts/office/build_xlsx.py all --check` | Cuối mỗi task, khi chốt version | Mã sai quy ước `id-scheme.yml`; tham chiếu tới REQ, SCR, API, bảng, cột, message, BUG không tồn tại; test case trỏ tới hàm test chưa có; REQ đã duyệt chưa có test case; khoá ngoại sai; bí mật ghi giá trị thật trong `config.yml`; `.env.example` lệch nguồn |
 | `.github/workflows/trace.yml` | Mỗi PR và mỗi lần push vào `main` | Hai lệnh kiểm tra trên, và message của mọi commit trong PR |
 | Skill `implement-task` | Mỗi task | Review còn mục CHẶN sau 3 vòng → dừng và hỏi bạn |
 

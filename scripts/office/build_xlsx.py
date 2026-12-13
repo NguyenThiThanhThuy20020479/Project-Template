@@ -41,6 +41,9 @@ except ImportError as e:
 
 ROOT = Path(__file__).resolve().parents[2]
 SPECS = ROOT / "docs" / "specs"
+sys.path.insert(0, str(ROOT / "scripts"))
+import ids  # quy ước mã định danh: docs/id-scheme.yml
+IDS = ids.load()
 DOCS = {
     "basic-design": ("THIẾT KẾ CƠ BẢN", "BasicDesign"),
     "detail-design": ("THIẾT KẾ CHI TIẾT", "DetailDesign"),
@@ -79,10 +82,12 @@ def front_matter(path):
     try: return yaml.safe_load(m.group(1)) or {}
     except yaml.YAMLError: return {}
 
-def load_ids(folder, prefix):
+def load_ids(folder, kind):
+    """{mã: front matter} của các file .md trong folder có tên bắt đầu bằng mã loại `kind`."""
     out = {}
-    for f in sorted((ROOT / folder).glob(f"{prefix}-*.md")):
-        meta = front_matter(f); out[meta.get("id") or f.name[:7]] = meta
+    for f in sorted((ROOT / folder).glob("*.md")):
+        if fid := IDS.id_from_filename(kind, f.name):
+            meta = front_matter(f); meta["_file"] = f.relative_to(ROOT).as_posix(); out[meta.get("id") or fid] = meta
     return out
 
 def load_openapi():
@@ -97,7 +102,32 @@ def load_openapi():
     return rows
 
 def screen_ids():
-    return {m.group(1) for f in (ROOT / "design").rglob("SCR-*") if (m := re.match(r"(SCR-\d{3,})", f.name))}
+    return set(IDS.files("SCR"))
+
+def check_id_formats():
+    """Mọi mã được định nghĩa trong nguồn phải đúng quy ước docs/id-scheme.yml."""
+    for p in IDS.problems(): warn(p)
+    def chk(kind, value, where):
+        if value and not IDS.valid(kind, s(value)):
+            warn(f"mã {s(value)} ({where}) sai quy ước {kind}: dạng {IDS.label(kind)}, pattern {IDS.kinds[kind]['pattern']}")
+    for folder, kind in (("docs/requirements", "REQ"), ("docs/bugs", "BUG"), ("docs/adr", "ADR")):
+        for f in sorted((ROOT / folder).glob("*.md")):
+            if f.name.startswith("_") or f.name.lower() == "readme.md": continue
+            if not IDS.id_from_filename(kind, f.name): warn(f"{folder}/{f.name}: tên file không bắt đầu bằng mã {IDS.label(kind)}")
+            elif (i := front_matter(f).get("id")): chk(kind, i, f"{folder}/{f.name}")
+    if (SPECS / "basic-design.yml").exists():
+        for x in yload(SPECS / "basic-design.yml").get("screens") or []: chk("SCR", x.get("id"), "basic-design.yml")
+    for r in load_openapi(): chk("API", r["id"], f"x-id của {r['method']} {r['path']}")
+    for m in load_modules():
+        chk("MOD", (m.get("module") or {}).get("id"), m["_file"])
+        for f in m.get("functions") or []: chk("FN", f.get("id"), m["_file"])
+    for f in sorted((SPECS / "unit-test").glob("*.yml")) if (SPECS / "unit-test").exists() else []:
+        if f.name.endswith(".example.yml") or f.name.startswith("results"): continue
+        for c in yload(f).get("cases") or []: chk("UT", c.get("id"), f.relative_to(ROOT).as_posix())
+    for m in load_messages(): chk("MSG", m.get("id"), "messages.yml")
+    if (SPECS / "config.yml").exists():
+        for g in yload(SPECS / "config.yml").get("groups") or []:
+            for p in g.get("params") or []: chk("ENV", p.get("key"), "config.yml")
 
 def load_db():
     p = SPECS / "db.yml"
@@ -523,7 +553,7 @@ def build_ut_report(wb, meta, version, date, args):
 
 # ---------------------------------------------------------------- Message dùng chung
 
-MSG_TYPE = {"E": "error", "W": "warning", "I": "info", "C": "confirm"}
+MSG_TYPE = (IDS.kinds.get("MSG") or {}).get("types") or {}  # chữ loại trong mã → type (docs/id-scheme.yml)
 
 def build_common_message(wb, meta, version, date):
     src = yload(SPECS / "messages.yml")
@@ -543,9 +573,10 @@ def build_common_message(wb, meta, version, date):
         mid = s(m.get("id"))
         if mid in seen: warn(f"common-message: trùng mã {mid}")
         seen.add(mid)
-        mm = re.match(r"MSG-([EWIC])\d{3}$", mid)
-        if not mm: warn(f"common-message: mã {mid} sai dạng MSG-<E/W/I/C>NNN")
-        elif MSG_TYPE[mm.group(1)] != m.get("type"): warn(f"common-message: {mid} có type {m.get('type')} không khớp chữ {mm.group(1)}")
+        mm = IDS.match("MSG", mid) if "MSG" in IDS.kinds else None
+        t = (mm.groupdict().get("type") if mm else None)
+        if mm and t and MSG_TYPE.get(t) and MSG_TYPE[t] != m.get("type"):
+            warn(f"common-message: {mid} có type {m.get('type')} không khớp chữ {t} ({MSG_TYPE[t]})")
         n_ph = len(set(re.findall(r"\{(\d+)\}", s(m.get("text")))))
         if n_ph != len(lst(m.get("params"))): warn(f"common-message: {mid} có {n_ph} tham số {{n}} nhưng params ghi {len(lst(m.get('params')))}")
         if not m.get("text_en"): warn(f"common-message: {mid} thiếu text_en")
@@ -966,6 +997,7 @@ def main():
     sources = {"common-message": SPECS / "messages.yml", "env-config": SPECS / "config.yml", "erd": SPECS / "db.yml",
                "api": ROOT / "api" / "openapi.yml", "screen-flow": SPECS / "basic-design.yml"}
     docs = [d for d in docs if d not in sources or sources[d].exists()]
+    check_id_formats()
     for d in docs:
         wb = Workbook()
         if d == "unit-test-report":

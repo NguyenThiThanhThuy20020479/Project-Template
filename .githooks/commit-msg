@@ -1,10 +1,15 @@
 #!/bin/sh
-# Bắt buộc mã REQ hoặc BUG trong commit message (trừ chore/docs/ci/build/style/test, merge, revert).
+# Bắt buộc mã định danh trong commit message theo docs/id-scheme.yml (mục commit).
+# Logic nằm ở scripts/ids.py; máy không có Python thì dùng kiểm tra REQ/BUG mặc định.
+root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+PY=$(command -v python3 || command -v python)
+if [ -n "$PY" ] && [ -f "$root/scripts/ids.py" ]; then
+  exec "$PY" "$root/scripts/ids.py" commit-msg "$1"
+fi
 subject=$(head -n1 "$1")
 if grep -qE '(REQ|BUG)-[0-9]{3,}' "$1"; then exit 0; fi
 case "$subject" in
   chore*|docs*|ci*|build*|style*|test*|Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
 esac
-echo "✗ Commit message thiếu mã REQ-NNN hoặc BUG-NNN: \"$subject\"" >&2
-echo "  Ví dụ: feat(auth): đăng nhập OTP [REQ-012] · fix(auth): OTP hết hạn sớm [BUG-007]  — xem docs/conventions.md" >&2
+echo "✗ Commit message thiếu mã REQ-NNN hoặc BUG-NNN: \"$subject\" — xem docs/conventions.md" >&2
 exit 1

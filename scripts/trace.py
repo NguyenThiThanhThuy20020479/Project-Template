@@ -12,19 +12,22 @@
 import argparse, re, subprocess, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ids  # quy ước mã: docs/id-scheme.yml
+
 ROOT = Path(__file__).resolve().parent.parent
-REQ_DIR = ROOT / "docs" / "requirements"
-BUG_DIR = ROOT / "docs" / "bugs"
+S = ids.load()
 OUT = ROOT / "docs" / "traceability.md"
 TEST_DIRS = ["tests", "src/test", "test", "__tests__"]
 CODE_EXT = {".java", ".kt", ".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".cs", ".rb", ".php", ".md", ".feature"}
 REQ_NEED_TEST = {"approved", "in-progress", "done"}
 BUG_NEED_TEST = {"fixed"}
-ID_RE = re.compile(r"(REQ|BUG)-?(\d{3,})")  # nhận cả REQ-001 và REQ001
+KNOWN = set()  # mã REQ/BUG đã có file — để quy REQ001 trong tên test về REQ-001
 
 
 def ids_in(text):
-    return {f"{k}-{n}" for k, n in ID_RE.findall(text)}
+    """Mã REQ/BUG trong text; nhận cả dạng viết liền trong tên test (test_REQ001_…)."""
+    return {S.canon(k, raw, KNOWN) for k in ("REQ", "BUG") for raw in S.find(k, text, loose=True)}
 
 
 def parse_front_matter(text):
@@ -44,11 +47,13 @@ def parse_front_matter(text):
     return meta
 
 
-def load(folder, prefix):
+def load(kind):
     items = {}
-    for f in sorted(folder.glob(f"{prefix}-*.md")):
+    for fid, f in S.files(kind).items():
+        if f.suffix != ".md":
+            continue
         meta = parse_front_matter(f.read_text(encoding="utf-8"))
-        rid = meta.get("id") or f.name[:7]
+        rid = meta.get("id") or fid
         meta["file"] = f.relative_to(ROOT).as_posix()
         items[rid] = meta
     return items
@@ -82,10 +87,9 @@ def scan_commits():
     return hits
 
 
-def exists(prefix, ident):
-    if prefix == "SCR":  # design/pages, design/screenshots, ...
-        return any((ROOT / "design").rglob(f"{ident}*"))
-    return any((ROOT / "docs" / "adr").glob(f"{ident}*"))
+def exists(kind, ident):
+    """Có file mang mã này trong thư mục `files` của loại mã (SCR: design/**, ADR: docs/adr)."""
+    return ident in S.files(kind)
 
 
 def as_list(v): return v if isinstance(v, list) else ([v] if v else [])
@@ -97,10 +101,11 @@ def show(ident, reqs, bugs, tests, commits):
     if not item:
         sys.exit(f"Không tìm thấy {ident}")
     print(f"{ident}: {item.get('title','')}  [{item.get('status','?')}]  ({item['file']})")
-    keys = ("screens", "apis", "adrs") if ident.startswith("REQ") else ("severity", "req", "found_in", "fixed_in")
+    is_req = ident in reqs
+    keys = ("screens", "apis", "adrs") if is_req else ("severity", "req", "found_in", "fixed_in")
     for k in keys:
         print(f"  {k}: {', '.join(as_list(item.get(k))) or '—'}")
-    if ident.startswith("REQ"):
+    if is_req:
         related = [b for b, m in bugs.items() if ident in as_list(m.get("req"))]
         print(f"  bugs ({len(related)}): " + (", ".join(f"{b} [{bugs[b].get('status')}]" for b in related) or "—"))
     print(f"  tests ({len(tests.get(ident, []))}):")
@@ -114,17 +119,20 @@ def show(ident, reqs, bugs, tests, commits):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--req", help="REQ-NNN hoặc BUG-NNN")
+    ap.add_argument("--req", help=f"mã yêu cầu hoặc lỗi, vd. {S.label('REQ')} / {S.label('BUG')}")
     a = ap.parse_args()
 
-    reqs, bugs = load(REQ_DIR, "REQ"), load(BUG_DIR, "BUG")
+    reqs, bugs = load("REQ"), load("BUG")
+    KNOWN.update(reqs, bugs)
     tests, commits = scan_tests(), scan_commits()
 
     if a.req:
         show(a.req.upper(), reqs, bugs, tests, commits)
         return
 
-    errors = []
+    errors = list(S.problems())
+    errors += [f"{r} (file {m['file']}) sai quy ước mã {S.label('REQ')}" for r, m in reqs.items() if not S.valid("REQ", r)]
+    errors += [f"{b} (file {m['file']}) sai quy ước mã {S.label('BUG')}" for b, m in bugs.items() if not S.valid("BUG", b)]
     bugs_of = {}
     for bid, b in bugs.items():
         for r in as_list(b.get("req")):
@@ -136,7 +144,7 @@ def main():
         scr, adr = as_list(r.get("screens")), as_list(r.get("adrs"))
         nt, nc = len(tests.get(rid, [])), len(commits.get(rid, []))
         if status in REQ_NEED_TEST and nt == 0:
-            errors.append(f"{rid} ({status}) chưa có test nào nhắc tới mã REQ")
+            errors.append(f"{rid} ({status}) chưa có test nào nhắc tới mã của nó")
         errors += [f"{rid} tham chiếu {s} nhưng không có file design/**/{s}*" for s in scr if not exists("SCR", s)]
         errors += [f"{rid} tham chiếu {d} nhưng không có file docs/adr/{d}*" for d in adr if not exists("ADR", d)]
         open_bugs = [b for b in bugs_of.get(rid, []) if bugs[b].get("status") not in ("fixed", "wontfix", "duplicate")]
@@ -150,7 +158,7 @@ def main():
         status = b.get("status", "?")
         nt, nc = len(tests.get(bid, [])), len(commits.get(bid, []))
         if status in BUG_NEED_TEST and nt == 0:
-            errors.append(f"{bid} ({status}) chưa có test hồi quy nhắc tới mã BUG")
+            errors.append(f"{bid} ({status}) chưa có test hồi quy nhắc tới mã của nó")
         errors += [f"{bid} tham chiếu {r} nhưng không có file REQ" for r in as_list(b.get("req")) if r not in reqs]
         flag = "⚠️" if status in BUG_NEED_TEST and nt == 0 else ("✅" if nt else "—")
         bug_rows.append(f"| [{bid}]({link(b)}) | {b.get('title','')} | {b.get('severity','?')} | {status} | "

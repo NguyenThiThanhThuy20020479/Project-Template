@@ -12,6 +12,7 @@
 - Lỗi: `docs/bugs/BUG-NNN-*.md` — mỗi lỗi một file, có nguyên nhân gốc và test hồi quy.
 - Thiết kế: `docs/requirement.md` (tổng hợp), `design/pages/SCR-NNN-*`, `design/system/`, `data/*.json` — chi tiết ở mục `## Thiết kế` (skill design-handoff chèn vào). · API: `api/openapi.yml`.
 - Ma trận truy vết: `docs/traceability.md` — **không sửa tay**, chạy `python3 scripts/trace.py`.
+- Quy ước mã định danh: `docs/id-scheme.yml` (hook, CI, script cùng đọc). Đổi mã → `python3 scripts/rename_ids.py` (chạy thử trước, rồi `--write`), không sửa tay từng file; đổi quy ước → ADR trước. Chi tiết: `docs/conventions.md` mục "Đổi mã định danh".
 - Nguồn tài liệu Office: `docs/requirement.md` (Word phần chung), `docs/handover/build-handbook.md` (Word hướng dẫn build), `docs/specs/*.yml` (Excel Thiết kế cơ bản, Thiết kế chi tiết, Unit test case, Message dùng chung `messages.yml`, Cấu hình môi trường `config.yml`, CSDL/ERD `db.yml`, Sơ đồ màn hình `basic-design.yml → transitions`); Định nghĩa API: `api/openapi.yml`. **Không sửa file .docx/.pptx/.xlsx** — sửa nguồn rồi xuất lại bằng skill `office-docs`.
 
 ## Quy tắc bắt buộc

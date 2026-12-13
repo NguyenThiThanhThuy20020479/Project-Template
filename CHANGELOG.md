@@ -12,6 +12,8 @@ Mỗi dòng ghi mã REQ liên quan.
 
 - Skill `erd`: vẽ sơ đồ ERD (PNG/SVG) từ `docs/specs/db.yml` bằng Python thuần + Pillow — chạy trên Linux/Windows/macOS, không cần Graphviz; Excel ERD dùng chung bộ vẽ này.
 - Excel **Định nghĩa API** (`build_xlsx.py api`) từ `api/openapi.yml`: quy ước chung, danh sách API, mỗi API một sheet, schema; `openapi.yml` mẫu đầy đủ với `x-id`, `x-errors`.
+- Quy ước mã định danh gom về một file `docs/id-scheme.yml` (đọc bởi hook commit, CI, `trace.py`, `build_xlsx.py` qua `scripts/ids.py`); `build_xlsx.py --check` báo mã sai quy ước.
+- `scripts/rename_ids.py`: đổi mã hàng loạt theo bảng ánh xạ (chạy thử / `--write`), đổi cả tên file và tên test viết liền.
 - Excel **Sơ đồ màn hình** (`build_xlsx.py screen-flow`): sơ đồ chuyển màn hình vẽ tự động có ảnh thu nhỏ (`scripts/office/draw_screenflow.py`, dùng chung bộ vẽ của skill `erd`).
 
 ### Changed
