@@ -1,0 +1,10 @@
+#!/bin/sh
+# Bắt buộc mã REQ hoặc BUG trong commit message (trừ chore/docs/ci/build/style/test, merge, revert).
+subject=$(head -n1 "$1")
+if grep -qE '(REQ|BUG)-[0-9]{3,}' "$1"; then exit 0; fi
+case "$subject" in
+  chore*|docs*|ci*|build*|style*|test*|Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
+esac
+echo "✗ Commit message thiếu mã REQ-NNN hoặc BUG-NNN: \"$subject\"" >&2
+echo "  Ví dụ: feat(auth): đăng nhập OTP [REQ-012] · fix(auth): OTP hết hạn sớm [BUG-007]  — xem docs/conventions.md" >&2
+exit 1
