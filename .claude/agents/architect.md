@@ -22,7 +22,7 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 1. Đọc REQ, ADR hiện có và cấu trúc code hiện tại.
 2. Với mỗi quyết định đáng kể: ≥ 2 phương án, so sánh ưu/nhược theo ràng buộc, chọn một.
 3. Ghi ADR theo `_TEMPLATE.md`, `Trạng thái: proposed`.
-4. Cập nhật `api/openapi.yml` (gắn `x-req`), `docs/architecture.md` nếu cần.
+4. Cập nhật `api/openapi.yml`: mỗi operation có `x-id: API-NNN` (mã tiếp theo), `x-req`, request/response dùng schema trong `components`, lỗi nghiệp vụ ở `x-errors` (`code`, `http`, `message: MSG-xxx`). `docs/architecture.md` nếu cần. Kiểm tra: `python3 scripts/office/build_xlsx.py api --check`.
 5. Thêm mã ADR/API vào REQ liên quan.
 5b. Cập nhật nguồn Excel: bảng/cột vào `docs/specs/db.yml`; module (`MOD-<TÊN>`), hàm (`FN-<TÊN>-NNN`: chữ ký, tham số, xử lý từng bước, lỗi) vào `docs/specs/detail-design/<module>.yml`. Lỗi API mới → message trong `docs/specs/messages.yml`, hàm chỉ ghi mã. Tham số cấu hình mới (kết nối, khoá, ngưỡng) → `docs/specs/config.yml`, rồi `build_xlsx.py env-config --env-example`. Chạy `python3 scripts/office/build_xlsx.py all --check`.
 6. Không sửa ADR đã `accepted` — viết ADR mới, đánh dấu ADR cũ `superseded bởi ADR-MMM`.

@@ -6,6 +6,8 @@
 | PPT — Trình bày thiết kế | `docs/deck.json` + `design/screenshots/` | `node .claude/skills/design-update/scripts/build_deck.js docs/deck.json <out>.pptx` |
 | Excel — Thiết kế cơ bản | `docs/specs/basic-design.yml`, REQ, `api/openapi.yml` | `python3 scripts/office/build_xlsx.py basic-design` |
 | Excel — Thiết kế chi tiết | `docs/specs/detail-design/*.yml` | `python3 scripts/office/build_xlsx.py detail-design` |
+| Excel — Định nghĩa API | `api/openapi.yml` | `python3 scripts/office/build_xlsx.py api` |
+| Excel — Sơ đồ màn hình + ảnh `.png`/`.svg` | `docs/specs/basic-design.yml` (screens, transitions), `design/screenshots/` | `python3 scripts/office/build_xlsx.py screen-flow` (chỉ vẽ ảnh: `scripts/office/draw_screenflow.py -o x.png`) |
 | Excel — Thiết kế CSDL (ERD) + ảnh `.png` sơ đồ | `docs/specs/db.yml` | `python3 scripts/office/build_xlsx.py erd` |
 | Excel — Unit test case | `docs/specs/unit-test/*.yml` | `python3 scripts/office/build_xlsx.py unit-test-case` |
 | Excel — Danh sách message dùng chung | `docs/specs/messages.yml` | `python3 scripts/office/build_xlsx.py common-message` |

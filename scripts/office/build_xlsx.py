@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Xuất 7 tài liệu Excel từ nguồn văn bản trong Git.
+"""Xuất 9 tài liệu Excel từ nguồn văn bản trong Git.
 
   python3 scripts/office/build_xlsx.py basic-design      [--version 1.0] [--outdir DIR | --out FILE]
   python3 scripts/office/build_xlsx.py detail-design
   python3 scripts/office/build_xlsx.py unit-test-case
   python3 scripts/office/build_xlsx.py unit-test-report  (--junit a.xml [b.xml ...] | --results file.yml) [--tester X]
+  python3 scripts/office/build_xlsx.py api               # định nghĩa API từ api/openapi.yml
+  python3 scripts/office/build_xlsx.py screen-flow       # sơ đồ màn hình (vẽ tự động)
   python3 scripts/office/build_xlsx.py erd               # sơ đồ vẽ bằng skill erd (không cần Graphviz)
   python3 scripts/office/build_xlsx.py common-message
   python3 scripts/office/build_xlsx.py env-config         [--env-example]   # --env-example: ghi lại .env.example
@@ -22,7 +24,7 @@ Nguồn:
   docs/specs/unit-test/*.yml         test case, mỗi module một file (bỏ qua *.example.yml, results*.yml)
   docs/requirements/REQ-*.md         danh sách chức năng (tự động)
   docs/bugs/BUG-*.md                 thông tin lỗi trong báo cáo (tự động)
-  api/openapi.yml                    danh sách API (tự động)
+  api/openapi.yml                    định nghĩa API (OpenAPI 3 + x-id, x-req, x-errors)
 Cần: pip install openpyxl pyyaml (pillow nếu muốn chèn ảnh chụp màn hình).
 """
 import argparse, datetime as dt, glob, html, re, shutil, subprocess, sys, tempfile
@@ -44,6 +46,8 @@ DOCS = {
     "detail-design": ("THIẾT KẾ CHI TIẾT", "DetailDesign"),
     "unit-test-case": ("UNIT TEST CASE", "UnitTestCase"),
     "unit-test-report": ("BÁO CÁO KẾT QUẢ UNIT TEST", "UnitTestReport"),
+    "api": ("ĐỊNH NGHĨA API", "APIDefinition"),
+    "screen-flow": ("SƠ ĐỒ MÀN HÌNH", "ScreenFlow"),
     "erd": ("THIẾT KẾ CƠ SỞ DỮ LIỆU (ERD)", "ERD"),
     "common-message": ("DANH SÁCH MESSAGE DÙNG CHUNG", "CommonMessage"),
     "env-config": ("THÔNG SỐ CẤU HÌNH MÔI TRƯỜNG", "EnvConfig"),
@@ -88,7 +92,7 @@ def load_openapi():
     for path, ops in (yload(p).get("paths") or {}).items():
         for method, op in (ops or {}).items():
             if not isinstance(op, dict): continue
-            rows.append({"method": method.upper(), "path": path, "summary": op.get("summary", ""),
+            rows.append({"id": op.get("x-id"), "method": method.upper(), "path": path, "summary": op.get("summary", ""),
                          "req": lst(op.get("x-req")), "codes": ", ".join(str(c) for c in (op.get("responses") or {}))})
     return rows
 
@@ -261,10 +265,7 @@ def build_basic(wb, meta, version, date):
           [[i, x.get("id"), x.get("name"), x.get("role"), x.get("description"), lst(x.get("req"))] for i, x in enumerate(screens, 1)])
     for i, x in enumerate(screens, 1): link(ws, row + i, 2, x.get("id", ""))
 
-    ws = new_sheet(wb, "Chuyển màn hình"); row = title(ws, "SƠ ĐỒ CHUYỂN MÀN HÌNH")
-    tr = src.get("transitions") or []
-    table(ws, row, [("No", 5), ("Từ", 12), ("Đến", 12), ("Sự kiện", 30), ("Điều kiện", 40)],
-          [[i, t.get("from"), t.get("to"), t.get("trigger"), t.get("condition")] for i, t in enumerate(tr, 1)])
+    tr = src.get("transitions") or []   # sơ đồ và bảng chuyển màn hình: file Sơ đồ màn hình (screen-flow)
     for t in tr:
         for k in ("from", "to"):
             if t.get(k) and t[k] not in sids: warn(f"basic-design: chuyển màn hình tham chiếu {t[k]} chưa có trong screens/design")
@@ -300,10 +301,6 @@ def build_basic(wb, meta, version, date):
             if e.get("api") and e["api"] not in api_keys: warn(f"basic-design: {sid} gọi {e['api']} chưa có trong api/openapi.yml")
             for m in lst(e.get("messages")):
                 if m not in msg_ids: warn(f"basic-design: {sid} dùng {m} chưa có trong messages.yml")
-
-    ws = new_sheet(wb, "Danh sách API"); row = title(ws, "DANH SÁCH API (lấy từ api/openapi.yml)")
-    table(ws, row, [("No", 5), ("Method", 9), ("Đường dẫn", 30), ("Mô tả", 40), ("Mã trả về", 18), ("REQ", 14)],
-          [[i, a["method"], a["path"], a["summary"], a["codes"], a["req"]] for i, a in enumerate(apis, 1)])
 
     used = {}
     for x in screens:
@@ -739,6 +736,206 @@ def build_erd(wb, meta, version, date, outdir=None):
               [[i, x.get("name"), lst(x.get("columns")), "✓" if x.get("unique") else ""] for i, x in enumerate(t.get("indexes") or [], 1)])
     return src.get("history") or []
 
+# ---------------------------------------------------------------- Định nghĩa API
+
+def api_doc():
+    p = ROOT / "api" / "openapi.yml"
+    return yload(p) if p.exists() else {}
+
+def _ref(doc, node, seen=()):
+    """Thay $ref bằng nội dung; trả về (schema, tên schema nếu là ref)."""
+    if isinstance(node, dict) and "$ref" in node:
+        ref = node["$ref"]
+        if not ref.startswith("#/") or ref in seen:
+            warn(f"api: $ref {ref} không giải được"); return {}, ref.split("/")[-1]
+        cur = doc
+        for part in ref[2:].split("/"):
+            cur = (cur or {}).get(part) if isinstance(cur, dict) else None
+        if cur is None: warn(f"api: $ref {ref} không tồn tại"); return {}, ref.split("/")[-1]
+        sch, _ = _ref(doc, cur, seen + (ref,))
+        return sch, ref.split("/")[-1]
+    return node or {}, None
+
+def _type_of(doc, sch):
+    sch, name = _ref(doc, sch)
+    t = s(sch.get("type")) or ("object" if sch.get("properties") else "")
+    if t == "array":
+        it, iname = _ref(doc, sch.get("items") or {})
+        t = f"array<{iname or s(it.get('type')) or 'object'}>"
+    elif name and t == "object": t = name
+    return t
+
+def _constraints(sch):
+    out = []
+    for k, lab in (("format", ""), ("minLength", "min "), ("maxLength", "max "), ("minimum", "≥ "), ("maximum", "≤ "), ("pattern", "pattern ")):
+        if sch.get(k) is not None: out.append(f"{lab}{sch[k]}")
+    if sch.get("enum"): out.append("enum: " + ", ".join(map(str, sch["enum"])))
+    return "; ".join(out)
+
+def flatten_schema(doc, sch, prefix="", required=(), depth=0, seen=()):
+    """Trải schema thành dòng: tên (a.b, a[].c), kiểu, ràng buộc, bắt buộc, mô tả, ví dụ."""
+    sch, name = _ref(doc, sch)
+    if name and name in seen: return []
+    seen = seen + ((name,) if name else ())
+    rows = []
+    if sch.get("type") == "array" and not prefix:
+        return flatten_schema(doc, sch.get("items") or {}, "[]", (), depth, seen)
+    for pn, ps in (sch.get("properties") or {}).items():
+        full = f"{prefix}.{pn}" if prefix else pn
+        rs, _ = _ref(doc, ps)
+        rows.append([full, _type_of(doc, ps), _constraints(rs), "✓" if pn in (sch.get("required") or []) else "",
+                     rs.get("description") or ps.get("description"), rs.get("example")])
+        if depth < 4:
+            if rs.get("type") == "array":
+                rows += flatten_schema(doc, rs.get("items") or {}, full + "[]", (), depth + 1, seen)
+            elif rs.get("properties"):
+                rows += flatten_schema(doc, rs, full, (), depth + 1, seen)
+    return rows
+
+def build_api(wb, meta, version, date):
+    doc = api_doc()
+    info, reqs = doc.get("info") or {}, load_ids("docs/requirements", "REQ")
+    msgs = {m.get("id"): m for m in load_messages()}
+    callers = {}
+    if (SPECS / "basic-design.yml").exists():
+        for x in yload(SPECS / "basic-design.yml").get("screens") or []:
+            for e in x.get("events") or []:
+                if e.get("api"): callers.setdefault(s(e["api"]).strip(), []).append(x.get("id"))
+    ops, ids = [], set()
+    for path, item in (doc.get("paths") or {}).items():
+        for method, op in (item or {}).items():
+            if method not in ("get", "post", "put", "patch", "delete", "head", "options") or not isinstance(op, dict): continue
+            aid = s(op.get("x-id"))
+            if not aid: warn(f"api: {method.upper()} {path} chưa có x-id"); aid = f"API-?{len(ops) + 1}"
+            elif aid in ids: warn(f"api: trùng x-id {aid}")
+            ids.add(aid)
+            for r in lst(op.get("x-req")):
+                if r not in reqs: warn(f"api: {aid} tham chiếu {r} không có file REQ")
+            for e in op.get("x-errors") or []:
+                if e.get("message") and e["message"] not in msgs: warn(f"api: {aid} dùng {e['message']} chưa có trong messages.yml")
+            sec = op.get("security", doc.get("security"))
+            ops.append({"id": aid, "method": method.upper(), "path": path, "op": op, "params": (item.get("parameters") or []) + (op.get("parameters") or []),
+                        "auth": ", ".join(k for d in (sec or []) for k in d) or "Không",
+                        "callers": list(dict.fromkeys(callers.get(f"{method.upper()} {path}", [])))})
+    ops.sort(key=lambda o: o["id"])
+
+    cover(wb, meta, DOCS["api"][0], version, date)
+    history_sheet(wb, info.get("x-history") or [])
+
+    ws = new_sheet(wb, "Quy ước chung"); row = title(ws, "QUY ƯỚC CHUNG")
+    for col, w in zip("ABCDEF", (24, 22, 22, 22, 22, 22)): ws.column_dimensions[col].width = w
+    row = kv(ws, row, [("Tên", info.get("title")), ("Phiên bản API", info.get("version")), ("Mô tả", info.get("description"))], last_col=6)
+    row = section(ws, row, "Địa chỉ máy chủ theo môi trường")
+    row = table(ws, row, [("Môi trường", 24), ("Base URL", 0, 5)], [[x.get("description"), x.get("url")] for x in doc.get("servers") or []])
+    row = section(ws, row, "Xác thực")
+    sch = (doc.get("components") or {}).get("securitySchemes") or {}
+    row = table(ws, row, [("Tên", 24), ("Kiểu", 22), ("Mô tả", 0, 4)],
+                [[k, " ".join(s(v.get(x)) for x in ("type", "scheme", "bearerFormat") if v.get(x)), v.get("description")] for k, v in sch.items()])
+    err = ((doc.get("components") or {}).get("schemas") or {}).get("Error")
+    if err:
+        row = section(ws, row, "Định dạng lỗi chung (schema Error)")
+        table(ws, row, [("Trường", 24), ("Kiểu", 22), ("Ràng buộc", 22), ("Bắt buộc", 0, 1), ("Mô tả", 0, 2)],
+              [[r[0], r[1], r[2], r[3], r[4]] for r in flatten_schema(doc, err)])
+
+    ws = new_sheet(wb, "Danh sách API"); row = title(ws, "DANH SÁCH API")
+    table(ws, row, [("No", 5), ("Mã", 10), ("Method", 9), ("Đường dẫn", 30), ("Tóm tắt", 36), ("Nhóm", 12), ("Xác thực", 12),
+                    ("REQ", 12), ("Màn hình gọi", 16)],
+          [[i, o["id"], o["method"], o["path"], o["op"].get("summary"), lst(o["op"].get("tags")), o["auth"],
+            lst(o["op"].get("x-req")), o["callers"]] for i, o in enumerate(ops, 1)])
+    for i, o in enumerate(ops, 1): link(ws, row + i, 2, o["id"])
+
+    PH = [("Tên", 26), ("Kiểu", 18), ("Ràng buộc", 22), ("Bắt buộc", 9), ("Mô tả", 36), ("Ví dụ", 24)]
+    for o in ops:
+        op = o["op"]
+        ws = new_sheet(wb, o["id"]); row = title(ws, f"{o['id']}  {o['method']} {o['path']}")
+        for col, w in zip("ABCDEF", [w for _, w in PH]): ws.column_dimensions[col].width = w
+        row = kv(ws, row, [("Mã API", o["id"]), ("Method / đường dẫn", f"{o['method']} {o['path']}"), ("Tóm tắt", op.get("summary")),
+                           ("Mô tả", op.get("description")), ("Nhóm", lst(op.get("tags"))), ("Xác thực", o["auth"]),
+                           ("REQ", lst(op.get("x-req"))), ("Màn hình gọi", o["callers"])], label_w=26, last_col=6)
+        if o["params"]:
+            row = section(ws, row, "Tham số (path / query / header)")
+            prow = []
+            for pr in o["params"]:
+                pr, _ = _ref(doc, pr); ps, _ = _ref(doc, pr.get("schema") or {})
+                prow.append([f"{pr.get('name')} ({pr.get('in')})", _type_of(doc, pr.get("schema") or {}), _constraints(ps),
+                             "✓" if pr.get("required") else "", pr.get("description"), pr.get("example", ps.get("example"))])
+            row = table(ws, row, PH, prow)
+        body = op.get("requestBody")
+        if body:
+            body, _ = _ref(doc, body)
+            for ctype, c in (body.get("content") or {}).items():
+                row = section(ws, row, f"Request body ({ctype})" + (" — bắt buộc" if body.get("required") else ""))
+                row = table(ws, row, PH, flatten_schema(doc, c.get("schema") or {}))
+        for code, resp in (op.get("responses") or {}).items():
+            resp, _ = _ref(doc, resp)
+            content = resp.get("content") or {}
+            row = section(ws, row, f"Response HTTP {code} — {s(resp.get('description'))}")
+            if not content:
+                ws.cell(row=row, column=1, value="(không có body)").font = Font(name=FONT, size=10, italic=True); row += 2; continue
+            for ctype, c in content.items():
+                rows = flatten_schema(doc, c.get("schema") or {})
+                _, sname = _ref(doc, c.get("schema") or {})
+                if sname == "Error": ws.cell(row=row, column=1, value="Body theo định dạng lỗi chung (sheet Quy ước chung).").font = Font(name=FONT, size=10, italic=True); row += 2
+                else: row = table(ws, row, PH, rows)
+        if op.get("x-errors"):
+            row = section(ws, row, "Lỗi nghiệp vụ")
+            table(ws, row, [("Mã lỗi", 26), ("HTTP", 18), ("Message", 22), ("Nội dung", 0, 3)],
+                  [[e.get("code"), e.get("http"), e.get("message"), msgs.get(e.get("message"), {}).get("text")] for e in op["x-errors"]])
+
+    schemas = (doc.get("components") or {}).get("schemas") or {}
+    if schemas:
+        ws = new_sheet(wb, "Schema"); row = title(ws, "ĐỊNH NGHĨA SCHEMA DÙNG CHUNG")
+        for name, sc in schemas.items():
+            row = section(ws, row, f"{name}" + (f" — {sc.get('description')}" if isinstance(sc, dict) and sc.get("description") else ""))
+            row = table(ws, row, PH, flatten_schema(doc, sc))
+    return info.get("x-history") or []
+
+# ---------------------------------------------------------------- Sơ đồ màn hình
+
+def build_screen_flow(wb, meta, version, date, outdir=None):
+    src = yload(SPECS / "basic-design.yml")
+    screens, tr = src.get("screens") or [], src.get("transitions") or []
+    names = {x.get("id"): x.get("name") for x in screens}
+    cover(wb, meta, DOCS["screen-flow"][0], version, date)
+    history_sheet(wb, src.get("history") or [])
+
+    ws = new_sheet(wb, "Sơ đồ màn hình"); title(ws, "SƠ ĐỒ MÀN HÌNH")
+    ws.page_setup.paperSize = ws.PAPERSIZE_A3
+    ws.cell(row=2, column=1, value="Vẽ tự động từ docs/specs/basic-design.yml (screens, transitions) và design/screenshots/."
+            ).font = Font(name=FONT, size=9, italic=True, color="666666")
+    if outdir is not None and screens:
+        sys.path.insert(0, str(ROOT / "scripts" / "office"))
+        import draw_screenflow
+        png = Path(tempfile.mkdtemp()) / "flow.png"
+        for n in draw_screenflow.draw(screens, tr, png=png, svg=outdir / "_flow.svg", scale=1.6):
+            if "chưa có trong screens" not in n: warn(f"screen-flow: {n}")
+        if png.exists():
+            from openpyxl.drawing.image import Image
+            img = Image(str(png)); ratio = min(1, 1500 / img.width)
+            img.width, img.height = int(img.width * ratio), int(img.height * ratio)
+            ws.add_image(img, "A4"); outdir.mkdir(parents=True, exist_ok=True)
+            shutil.copy(png, outdir / "_flow.png")
+
+    out_, in_, api = {}, {}, {}
+    for t in tr:
+        out_.setdefault(t.get("from"), []).append(t.get("to")); in_.setdefault(t.get("to"), []).append(t.get("from"))
+    for x in screens:
+        api[x.get("id")] = list(dict.fromkeys(e.get("api") for e in x.get("events") or [] if e.get("api")))
+    shots = ROOT / "design" / "screenshots"
+    ws = new_sheet(wb, "Danh sách màn hình"); row = title(ws, "DANH SÁCH MÀN HÌNH")
+    table(ws, row, [("No", 5), ("Mã", 10), ("Tên màn hình", 26), ("Nhóm", 16), ("Đối tượng", 20), ("REQ", 11), ("Ảnh", 6),
+                    ("Item", 6), ("Sự kiện", 8), ("API gọi", 24), ("Đến từ", 16), ("Đi tới", 16)],
+          [[i, x.get("id"), x.get("name"), x.get("group"), x.get("role"), lst(x.get("req")),
+            "✓" if shots.is_dir() and any(shots.glob(f"{x.get('id')}*.png")) else "", len(x.get("items") or []), len(x.get("events") or []),
+            api[x.get("id")], list(dict.fromkeys(in_.get(x.get("id"), []))), list(dict.fromkeys(out_.get(x.get("id"), [])))]
+           for i, x in enumerate(screens, 1)])
+
+    ws = new_sheet(wb, "Chuyển màn hình"); row = title(ws, "DANH SÁCH CHUYỂN MÀN HÌNH")
+    table(ws, row, [("No", 5), ("Từ", 10), ("Tên màn hình nguồn", 24), ("Đến", 10), ("Tên màn hình đích", 24), ("Sự kiện", 28), ("Điều kiện", 28)],
+          [[i, t.get("from"), names.get(t.get("from"), "(chưa định nghĩa)"), t.get("to"), names.get(t.get("to"), "(chưa định nghĩa)"),
+            t.get("trigger"), t.get("condition")] for i, t in enumerate(tr, 1)])
+    return src.get("history") or []
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("doc", choices=list(DOCS) + ["all"])
@@ -762,11 +959,13 @@ def main():
     if a.out and len(docs) > 1: sys.exit("--out chỉ dùng khi xuất 1 tài liệu; dùng --outdir")
 
     builders = {"basic-design": build_basic, "detail-design": build_detail, "unit-test-case": build_ut_case,
-                "common-message": build_common_message,
+                "common-message": build_common_message, "api": build_api,
+                "screen-flow": lambda wb, m, v, d: build_screen_flow(wb, m, v, d, None if a.check else (Path(a.out).parent if a.out else ROOT / a.outdir)),
                 "erd": lambda wb, m, v, d: build_erd(wb, m, v, d, None if a.check else (Path(a.out).parent if a.out else ROOT / a.outdir)),
                 "env-config": lambda wb, m, v, d: build_env_config(wb, m, v, d, a.env_example)}
-    docs = [d for d in docs if d not in ("common-message", "env-config", "erd")
-            or (SPECS / {"common-message": "messages.yml", "env-config": "config.yml", "erd": "db.yml"}[d]).exists()]
+    sources = {"common-message": SPECS / "messages.yml", "env-config": SPECS / "config.yml", "erd": SPECS / "db.yml",
+               "api": ROOT / "api" / "openapi.yml", "screen-flow": SPECS / "basic-design.yml"}
+    docs = [d for d in docs if d not in sources or sources[d].exists()]
     for d in docs:
         wb = Workbook()
         if d == "unit-test-report":
@@ -781,9 +980,10 @@ def main():
         out = Path(a.out) if a.out else ROOT / a.outdir / f"{meta.get('project_code') or 'PROJECT'}_{DOCS[d][1]}_v{version}.xlsx"
         if "<" in out.name: out = out.with_name(re.sub(r"<[^>]*>", "PROJECT", out.name))
         out.parent.mkdir(parents=True, exist_ok=True); wb.save(out)
-        if d == "erd":   # hình sơ đồ đi kèm, cùng tên file Excel
+        if d in ("erd", "screen-flow"):   # hình sơ đồ đi kèm, cùng tên file Excel
+            tag = "_erd" if d == "erd" else "_flow"
             for ext in (".png", ".svg"):
-                if (out.parent / f"_erd{ext}").exists(): (out.parent / f"_erd{ext}").replace(out.with_suffix(ext))
+                if (out.parent / f"{tag}{ext}").exists(): (out.parent / f"{tag}{ext}").replace(out.with_suffix(ext))
         print(f"Đã ghi {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}  ({len(wb.sheetnames)} sheet)")
 
     for w in dict.fromkeys(WARN): print(f"! {w}", file=sys.stderr)

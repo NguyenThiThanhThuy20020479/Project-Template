@@ -12,7 +12,7 @@
 - Lỗi: `docs/bugs/BUG-NNN-*.md` — mỗi lỗi một file, có nguyên nhân gốc và test hồi quy.
 - Thiết kế: `docs/requirement.md` (tổng hợp), `design/pages/SCR-NNN-*`, `design/system/`, `data/*.json` — chi tiết ở mục `## Thiết kế` (skill design-handoff chèn vào). · API: `api/openapi.yml`.
 - Ma trận truy vết: `docs/traceability.md` — **không sửa tay**, chạy `python3 scripts/trace.py`.
-- Nguồn tài liệu Office: `docs/requirement.md` (Word phần chung), `docs/handover/build-handbook.md` (Word hướng dẫn build), `docs/specs/*.yml` (Excel Thiết kế cơ bản, Thiết kế chi tiết, Unit test case, Message dùng chung `messages.yml`, Cấu hình môi trường `config.yml`, CSDL/ERD `db.yml`). **Không sửa file .docx/.pptx/.xlsx** — sửa nguồn rồi xuất lại bằng skill `office-docs`.
+- Nguồn tài liệu Office: `docs/requirement.md` (Word phần chung), `docs/handover/build-handbook.md` (Word hướng dẫn build), `docs/specs/*.yml` (Excel Thiết kế cơ bản, Thiết kế chi tiết, Unit test case, Message dùng chung `messages.yml`, Cấu hình môi trường `config.yml`, CSDL/ERD `db.yml`, Sơ đồ màn hình `basic-design.yml → transitions`); Định nghĩa API: `api/openapi.yml`. **Không sửa file .docx/.pptx/.xlsx** — sửa nguồn rồi xuất lại bằng skill `office-docs`.
 
 ## Quy tắc bắt buộc
 1. Mọi thay đổi code phải gắn với một REQ hoặc một BUG (hoặc là `chore`/`docs`/`ci`/`build`).
@@ -30,7 +30,7 @@
   Gọi agent phải truyền đủ đầu vào bắt buộc; agent trả báo cáo theo khuôn trong `docs/agents-io.md`.
   Kết quả `CẦN NGƯỜI DÙNG` → hỏi người dùng; `DỪNG` → báo lý do, không tự làm thay.
 - Skill (`.claude/skills/`): requirement-intake → task-breakdown → implement-task (mỗi task) → release-handover; khi có lỗi: bug-fix.
-- Tài liệu Office (2 Word, PPT, 7 Excel): skill `office-docs`. Vẽ sơ đồ CSDL: skill `erd` (từ `docs/specs/db.yml`). Code đổi thì cập nhật `docs/specs/detail-design/`; test mới thì thêm case vào `docs/specs/unit-test/`.
+- Tài liệu Office (2 Word, PPT, 9 Excel): skill `office-docs`. Vẽ sơ đồ CSDL: skill `erd` (từ `docs/specs/db.yml`). Code đổi thì cập nhật `docs/specs/detail-design/`; test mới thì thêm case vào `docs/specs/unit-test/`.
   Message mới → `messages.yml` (code chỉ dùng mã). Biến môi trường mới → `config.yml` + sinh lại `.env.example`; không ghi bí mật thật.
 - Thiết kế UI: skill `design-handoff` (lần đầu → design-v1.0), `design-update` (thay đổi, chốt design-vX.Y).
   Đây là bản của dự án — **dùng hai skill này, không dùng `design-to-handoff`/`design-doc-update` cá nhân** (tag, CHANGELOG và commit khác quy ước repo).

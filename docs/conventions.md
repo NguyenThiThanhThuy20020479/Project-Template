@@ -7,6 +7,7 @@
 | Màn hình | `SCR-NNN` | `design/pages/SCR-NNN-slug.*`, ảnh `design/screenshots/SCR-NNN-slug.png` | `SCR-005-login.html` |
 | Quyết định | `ADR-NNN` | `docs/adr/ADR-NNN-slug.md` | `ADR-003-dung-redis-cho-otp.md` |
 | Task | `TASK-NNN` hoặc số issue | `docs/plan.md` / GitHub Issues | `TASK-031` |
+| API | `API-NNN` (trường `x-id`) | `api/openapi.yml` | `API-001` |
 | Module | `MOD-<TÊN>` | `docs/specs/detail-design/<module>.yml` | `MOD-AUTH` |
 | Hàm | `FN-<TÊN>-NNN` | trong file module | `FN-AUTH-001` |
 | Unit test case | `UT-<TÊN>-NNN` | `docs/specs/unit-test/<module>.yml` | `UT-AUTH-001` |

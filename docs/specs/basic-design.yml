@@ -13,6 +13,8 @@ screens:
   - id: SCR-001
     name: Màn hình đăng nhập
     role: Người dùng chưa đăng nhập
+    group: Trước đăng nhập   # nhóm màn hình → khung trên Sơ đồ màn hình (tuỳ chọn)
+    entry: true              # màn hình bắt đầu (điểm vào hệ thống)
     description: Cho phép người dùng đăng nhập bằng email và mật khẩu.
     req: [REQ-001]
     items:            # Định nghĩa item màn hình
@@ -49,10 +51,37 @@ screens:
         messages: [MSG-E101, MSG-E102]
         req: [REQ-001]
 
-transitions:        # Chuyển màn hình
+  - id: SCR-002
+    name: Trang chủ
+    role: Người dùng đã đăng nhập
+    group: Sau đăng nhập
+    description: Màn hình đầu tiên sau đăng nhập, hiện tên người dùng và nút Đăng xuất. (Màn hình mẫu — thay bằng thiết kế thật.)
+    items:
+      - {name: Tên người dùng, type: label, io: output}
+      - {name: Đăng xuất, type: button, io: action}
+    events:
+      - item: (mở màn hình)
+        event: load
+        process: |
+          1. Gọi GET /auth/me lấy thông tin người dùng.
+          2. 401 → hiện MSG-E004, chuyển SCR-001.
+        api: GET /auth/me
+        messages: [MSG-E004]
+      - item: Đăng xuất
+        event: click
+        process: Xoá token phía client, chuyển SCR-001.
+
+transitions:        # Chuyển màn hình → Excel "Sơ đồ màn hình" (vẽ tự động)
   - from: SCR-001
     to: SCR-002
     trigger: Đăng nhập thành công
     condition: API trả 200
+  - from: SCR-002
+    to: SCR-001
+    trigger: Đăng xuất
+  - from: SCR-002
+    to: SCR-001
+    trigger: Hết phiên
+    condition: API trả 401
 
 # Message: định nghĩa ở docs/specs/messages.yml (dùng chung cho mọi màn hình); ở đây chỉ ghi mã trong events[].messages.

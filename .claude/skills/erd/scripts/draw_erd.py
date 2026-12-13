@@ -108,6 +108,8 @@ class Canvas:
     def circle(self, cx, cy, r, outline, fill, width=1.4): self.ops.append(("circle", cx, cy, r, outline, fill, width))
     def text(self, x, y, txt, size, bold=False, color="#000000", anchor="l"):
         self.ops.append(("text", x, y, txt, size, bold, color, anchor))
+    def poly(self, pts, fill): self.ops.append(("poly", pts, fill))
+    def image(self, path, x, y, w, h): self.ops.append(("image", str(path), x, y, w, h))   # giữ tỉ lệ, căn giữa khung
 
 def marker(cv, x, y, sx, kind):
     """Ký hiệu đầu đường quan hệ. (x, y) nằm trên cạnh bảng; sx = +1 nếu đường đi ra bên phải, -1 nếu sang trái.
@@ -297,6 +299,14 @@ def to_png(cv, W, H, fonts, path):
         elif op[0] == "circle":
             _, cx, cy, r, outline, fill, width = op
             d.ellipse([(cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k], fill=fill, outline=outline, width=max(1, round(width * k)))
+        elif op[0] == "poly":
+            d.polygon([(px * k, py * k) for px, py in op[1]], fill=op[2])
+        elif op[0] == "image":
+            _, src, x, y, w, h = op
+            try:
+                im = Image.open(src).convert("RGB"); im.thumbnail((int(w * k), int(h * k)))
+                img.paste(im, (int(x * k + (w * k - im.width) / 2), int(y * k + (h * k - im.height) / 2)))
+            except Exception: pass
         elif op[0] == "text":
             _, x, y, txt, size, bold, color, anchor = op
             f = fonts.get(size, bold)
@@ -322,6 +332,15 @@ def to_svg(cv, W, H, path):
         elif op[0] == "circle":
             _, cx, cy, r, outline, fill, width = op
             out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r}" fill="{fill}" stroke="{outline}" stroke-width="{width}"/>')
+        elif op[0] == "poly":
+            out.append(f'<polygon points="{" ".join(f"{px:.1f},{py:.1f}" for px, py in op[1])}" fill="{op[2]}"/>')
+        elif op[0] == "image":
+            import base64
+            _, src, x, y, w, h = op
+            try: data = base64.b64encode(Path(src).read_bytes()).decode()
+            except OSError: continue
+            mime = "image/jpeg" if src.lower().endswith((".jpg", ".jpeg")) else "image/png"
+            out.append(f'<image x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" preserveAspectRatio="xMidYMid meet" href="data:{mime};base64,{data}"/>')
         elif op[0] == "text":
             _, x, y, txt, size, bold, color, anchor = op
             out.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{color}" dominant-baseline="central"'

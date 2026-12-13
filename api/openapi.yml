@@ -1,23 +1,118 @@
+# NGUỒN của file Excel "Định nghĩa API" — chuẩn OpenAPI 3, đọc được bằng Swagger UI, sinh client/server code.
+# Người viết: agent architect. Xuất Excel: python3 scripts/office/build_xlsx.py api
+#
+# Trường mở rộng của dự án (x-…):
+#   info.x-history       lịch sử sửa đổi tài liệu
+#   x-id                 mã API (API-NNN) — bắt buộc, không dùng lại; tên sheet trong Excel
+#   x-req                mã REQ mà API phục vụ
+#   x-errors             lỗi nghiệp vụ: {code, http, message: MSG-xxx} — message định nghĩa ở docs/specs/messages.yml
+# Màn hình gọi API: tự lấy từ docs/specs/basic-design.yml (events[].api = "METHOD /path").
+
 openapi: 3.0.3
 info:
   title: <TÊN DỰ ÁN> API
   version: 0.1.0
+  description: API của hệ thống. Mọi request/response dùng JSON, mã hoá UTF-8, thời gian theo ISO 8601 (UTC).
+  x-history:
+    - {version: "1.0", date: 2026-12-13, author: <Người lập>, content: Tạo mới}
+
+servers:
+  - {url: "http://localhost:8080/api", description: local}
+  - {url: "https://dev.<tên-miền>/api", description: dev}
+  - {url: "https://staging.<tên-miền>/api", description: staging}
+  - {url: "https://<tên-miền>/api", description: production}
+
+tags:
+  - {name: auth, description: Xác thực}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Header Authorization: Bearer <token> — token lấy từ API-001, hết hạn sau JWT_EXPIRES_MINUTES phút"
+
+  schemas:
+    Error:
+      type: object
+      description: Định dạng lỗi chung cho mọi API
+      required: [code, message]
+      properties:
+        code: {type: string, description: Mã lỗi nghiệp vụ, example: INVALID_CREDENTIALS}
+        message: {type: string, description: Nội dung hiển thị (theo messages.yml), example: Email hoặc mật khẩu không đúng.}
+        messageId: {type: string, description: Mã message, example: MSG-E101}
+        requestId: {type: string, description: Mã tra cứu log, example: 7f3a9c2e}
+        details:
+          type: array
+          description: Lỗi từng trường khi kiểm tra đầu vào (HTTP 400)
+          items:
+            type: object
+            properties:
+              field: {type: string, example: email}
+              messageId: {type: string, example: MSG-E003}
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 255, description: Email đăng nhập, example: user@example.com}
+        password: {type: string, minLength: 8, maxLength: 64, description: Mật khẩu dạng thô, example: "********"}
+
+    LoginResponse:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: {type: string, description: JWT dùng cho các API cần đăng nhập}
+        expiresAt: {type: string, format: date-time, description: Thời điểm token hết hạn}
+        user: {$ref: "#/components/schemas/UserSummary"}
+
+    UserSummary:
+      type: object
+      properties:
+        id: {type: integer, format: int64, description: Mã người dùng, example: 1}
+        email: {type: string, format: email, example: user@example.com}
+
 paths:
   /auth/login:
     post:
-      summary: Đăng nhập [REQ-001]
+      x-id: API-001
+      tags: [auth]
+      summary: Đăng nhập
+      description: Xác thực email/mật khẩu, trả token. Sai 5 lần liên tiếp thì khoá 15 phút.
       x-req: [REQ-001]
+      security: []            # không cần token
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string }
+            schema: {$ref: "#/components/schemas/LoginRequest"}
       responses:
-        "200": { description: Đăng nhập thành công }
-        "401": { description: Sai email hoặc mật khẩu }
-        "423": { description: Tài khoản đang bị khoá }
+        "200":
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LoginResponse"}
+        "400": {description: Đầu vào sai định dạng, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "401": {description: Sai email hoặc mật khẩu, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "423": {description: Tài khoản đang bị khoá, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+      x-errors:
+        - {code: INVALID_CREDENTIALS, http: 401, message: MSG-E101}
+        - {code: ACCOUNT_LOCKED, http: 423, message: MSG-E102}
+
+  /auth/me:
+    get:
+      x-id: API-002
+      tags: [auth]
+      summary: Thông tin người dùng đang đăng nhập
+      x-req: [REQ-001]
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UserSummary"}
+        "401": {description: Token sai hoặc hết hạn, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+      x-errors:
+        - {code: SESSION_EXPIRED, http: 401, message: MSG-E004}

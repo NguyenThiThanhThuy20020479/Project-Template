@@ -147,7 +147,7 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
 │   └── vX.Y.Z/                bản phát hành phần mềm
 │
 ├── scripts/trace.py           Tạo ma trận truy vết và kiểm tra
-├── scripts/office/            Xuất Excel (build_xlsx.py), hướng dẫn cài công cụ
+├── scripts/office/            Xuất Excel (build_xlsx.py), vẽ sơ đồ màn hình (draw_screenflow.py), hướng dẫn cài
 ├── .githooks/commit-msg       Chặn commit thiếu mã (cho mọi người)
 ├── .github/
 │   ├── workflows/trace.yml    CI: kiểm tra truy vết và commit message
@@ -210,7 +210,7 @@ Skill là **quy trình của một pha**, nằm ở `.claude/skills/<tên>/SKILL
 | `implement-task` | Làm một task | `test-writer` → `reviewer` → `doc-writer` | Branch, commit, test xanh, đề xuất PR |
 | `bug-fix` | Có báo lỗi, log hoặc test đỏ | `bug-fixer` → `reviewer` | BUG đã sửa, có test hồi quy |
 | `release-handover` | Ra bản phần mềm | `doc-writer` | CHANGELOG, `docs/handover/`, biên bản nghiệm thu, 3 Excel (thiết kế chi tiết, UT case, UT report), tag `vX.Y.Z` |
-| `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | 2 Word (yêu cầu tổng quan, hướng dẫn build), PPT, 7 Excel (thiết kế cơ bản, chi tiết, CSDL/ERD, UT case, UT report, message, cấu hình env) |
+| `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | 2 Word (yêu cầu tổng quan, hướng dẫn build), PPT, 9 Excel (thiết kế cơ bản, sơ đồ màn hình, định nghĩa API, chi tiết, CSDL/ERD, UT case, UT report, message, cấu hình env) |
 | `erd` | Vẽ sơ đồ CSDL, thêm/đổi bảng, cần ảnh ERD | — | Ảnh PNG/SVG từ `docs/specs/db.yml` (Python thuần, không cần Graphviz) |
 
 > `design-handoff` và `design-update` là **bản của dự án**, được chỉnh từ hai skill cá nhân `design-to-handoff` và `design-doc-update` cho khớp quy ước này (mã SCR/REQ, tag `design-vX.Y`, commit qua được hook).
@@ -359,7 +359,7 @@ Muốn biết **vì sao** một việc được làm như vậy:
 |---|---|---|
 | Git, Python 3 | Hook, `trace.py`, script version thiết kế | Có |
 | Claude Code (desktop app hoặc CLI) | Chạy skill và agent | Có |
-| Python `openpyxl`, `pyyaml`, `pillow` | Xuất 7 file Excel (`scripts/office/build_xlsx.py`) | Khi xuất Excel; CI tự cài |
+| Python `openpyxl`, `pyyaml`, `pillow` | Xuất 9 file Excel (`scripts/office/build_xlsx.py`) | Khi xuất Excel; CI tự cài |
 | Node.js + `docx`, `pptxgenjs` | Xuất `.docx`/`.pptx` trong skill thiết kế | Khi làm tài liệu thiết kế |
 | Python Pillow (numpy tuỳ chọn) | Tạo nền slide | Khi làm `.pptx` |
 | Chrome hoặc Chromium | Chụp màn hình thiết kế (`capture.sh`) | Khi làm tài liệu thiết kế |

@@ -1,13 +1,13 @@
 ---
 name: office-docs
-description: Cập nhật nguồn và xuất bộ tài liệu Office của dự án — Word yêu cầu tổng quan (phần chung), Word hướng dẫn build, PPT thiết kế, Excel thiết kế cơ bản, thiết kế chi tiết, thiết kế CSDL (ERD), unit test case, báo cáo kết quả unit test, danh sách message dùng chung, thông số cấu hình môi trường (env). Dùng khi người dùng nói "xuất tài liệu", "xuất excel", "xuất word", "basic design", "detail design", "thiết kế cơ bản", "thiết kế chi tiết", "unit test case", "test report", "báo cáo unit test", "ERD", "CSDL", "database", "sơ đồ quan hệ", "message", "biến môi trường", "env", "config", "handbook", "hướng dẫn build", "gửi tài liệu cho khách", hoặc khi skill khác (design-handoff, design-update, release-handover) cần xuất file Office.
+description: Cập nhật nguồn và xuất bộ tài liệu Office của dự án — Word yêu cầu tổng quan (phần chung), Word hướng dẫn build, PPT thiết kế, Excel thiết kế cơ bản, thiết kế chi tiết, thiết kế CSDL (ERD), định nghĩa API, sơ đồ màn hình, unit test case, báo cáo kết quả unit test, danh sách message dùng chung, thông số cấu hình môi trường (env). Dùng khi người dùng nói "xuất tài liệu", "xuất excel", "xuất word", "basic design", "detail design", "thiết kế cơ bản", "thiết kế chi tiết", "unit test case", "test report", "báo cáo unit test", "ERD", "CSDL", "API", "định nghĩa API", "API spec", "sơ đồ màn hình", "screen flow", "chuyển màn hình", "database", "sơ đồ quan hệ", "message", "biến môi trường", "env", "config", "handbook", "hướng dẫn build", "gửi tài liệu cho khách", hoặc khi skill khác (design-handoff, design-update, release-handover) cần xuất file Office.
 ---
 
 # Bộ tài liệu Office
 
 Nguyên tắc: **file Office không phải bản gốc.** Bản gốc là văn bản trong Git (Markdown, YAML) — xem được khác biệt, gắn mã REQ/SCR/BUG, Claude sửa được. File Office được **xuất ra** từ nguồn, mỗi lần chốt version một bộ, nằm trong `releases/` và không sửa tay.
 
-## Mười tài liệu
+## Mười hai tài liệu
 
 | # | Tài liệu | Nguồn | Ai cập nhật nguồn | Đi theo version |
 |---|---|---|---|---|
@@ -21,6 +21,8 @@ Nguyên tắc: **file Office không phải bản gốc.** Bản gốc là văn b
 | 8 | Excel — Thông số cấu hình môi trường (env) | `docs/specs/config.yml` (sinh luôn `.env.example`) | `architect`, implement-task (thêm biến mới) | Phần mềm `vX.Y.Z` |
 | 9 | Word — Hướng dẫn build hệ thống | `docs/handover/build-handbook.md` | `doc-writer`, release-handover | Phần mềm `vX.Y.Z` |
 | 10 | Excel — Thiết kế CSDL (ERD): sơ đồ, danh sách bảng, quan hệ, mỗi bảng một sheet; kèm file `.png` sơ đồ | `docs/specs/db.yml` (khoá ngoại khai báo `fk:` trên cột) | `architect`, implement-task (đổi bảng) | Phần mềm `vX.Y.Z` |
+| 11 | Excel — Định nghĩa API: quy ước chung (server, xác thực, định dạng lỗi), danh sách API, mỗi API một sheet (tham số, body, response, lỗi), schema | `api/openapi.yml` (OpenAPI 3 + `x-id`, `x-req`, `x-errors`) | `architect`, implement-task (đổi API) | Phần mềm `vX.Y.Z` (bản nháp đi cùng thiết kế) |
+| 12 | Excel — Sơ đồ màn hình: sơ đồ chuyển màn hình có ảnh thu nhỏ, danh sách màn hình, bảng chuyển màn hình; kèm `.png`/`.svg` | `docs/specs/basic-design.yml` (`screens`, `transitions`) + `design/screenshots/` | design-handoff / design-update | Thiết kế `design-vX.Y` |
 
 Word chỉ chứa **phần chung** (mục tiêu, phạm vi, vai trò, quy định chung, phi chức năng, Design System, thuật ngữ). Chi tiết từng màn hình nằm ở Excel Thiết kế cơ bản — không lặp lại trong Word.
 
@@ -63,11 +65,13 @@ node .claude/skills/design-update/scripts/md2docx.js docs/requirement.md <dir>/<
 node .claude/skills/design-update/scripts/build_deck.js docs/deck.json <dir>/<Tên>_vX.Y.pptx
 python3 scripts/office/build_xlsx.py basic-design --version X.Y --outdir <dir>
 python3 scripts/office/build_xlsx.py common-message --version X.Y --outdir <dir>
+python3 scripts/office/build_xlsx.py screen-flow    --version X.Y --outdir <dir>   # kèm .png/.svg
 
 # Bộ phần mềm
 python3 scripts/office/build_xlsx.py detail-design  --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py unit-test-case --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py unit-test-report --version X.Y.Z --outdir releases/vX.Y.Z --junit "<đường dẫn JUnit XML>"
+python3 scripts/office/build_xlsx.py api            --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py erd            --version X.Y.Z --outdir releases/vX.Y.Z   # sơ đồ vẽ bằng skill erd, kèm .png/.svg
 python3 scripts/office/build_xlsx.py common-message --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py env-config     --version X.Y.Z --outdir releases/vX.Y.Z
@@ -82,6 +86,8 @@ JUnit XML: Java `target/surefire-reports/*.xml`, pytest `--junitxml=report.xml`,
 `docs(specs): <mô tả> [REQ-NNN]` khi sửa nguồn; file trong `releases/` commit cùng commit chốt version.
 
 ### Quy tắc riêng
+- **API**: mỗi operation trong `api/openapi.yml` có `x-id: API-NNN` (không dùng lại), `x-req`, lỗi nghiệp vụ ở `x-errors` trỏ tới mã message. Màn hình gọi API ghi `api: "METHOD /path"` trong `basic-design.yml` — cột "Màn hình gọi" tự lấy từ đó.
+- **Sơ đồ màn hình**: mọi chuyển màn hình ghi ở `transitions` (from, to, trigger, condition); màn hình có thể thêm `group` (tô màu) và `entry: true` (điểm bắt đầu). Ảnh thu nhỏ lấy từ `design/screenshots/SCR-NNN*.png`.
 - **Message**: nội dung câu chỉ viết ở `messages.yml`; màn hình (`basic-design.yml`) và hàm (`detail-design/*.yml`) chỉ ghi mã. Mã đã phát hành không đổi nghĩa — bỏ thì `status: deprecated`.
 - **Biến môi trường**: thêm/đổi/bỏ biến → sửa `config.yml`, chạy `build_xlsx.py env-config --env-example` để sinh lại `.env.example`, commit cùng code đọc biến đó. **Không ghi giá trị bí mật thật** — chỉ `<secret:tên>`.
 - **Hướng dẫn build**: mọi lệnh trong `build-handbook.md` phải chạy thử được trên repo hiện tại trước khi xuất bản giao khách.

@@ -14,7 +14,9 @@ Tài liệu này mô tả các yêu cầu **chung** của hệ thống: mục ti
 |---|---|---|
 | Tài liệu yêu cầu tổng quan | Word | Tài liệu này — phần chung |
 | Trình bày thiết kế | PPT | Design System và hình ảnh các màn hình |
-| Thiết kế cơ bản | Excel | Danh sách chức năng, màn hình, item, xử lý sự kiện, API, message |
+| Thiết kế cơ bản | Excel | Danh sách chức năng, màn hình, item, xử lý sự kiện, message |
+| Sơ đồ màn hình | Excel | Luồng chuyển giữa các màn hình, ảnh thu nhỏ từng màn hình |
+| Định nghĩa API | Excel | Quy ước chung, từng API: tham số, dữ liệu gửi/nhận, mã lỗi |
 | Thiết kế CSDL (ERD) | Excel | Sơ đồ quan hệ, danh sách bảng, khoá ngoại, định nghĩa cột và index |
 | Danh sách message dùng chung | Excel | Mã, nội dung tiếng Việt/Anh, cách hiển thị |
 | Thông số cấu hình môi trường | Excel | Biến môi trường theo từng môi trường |
