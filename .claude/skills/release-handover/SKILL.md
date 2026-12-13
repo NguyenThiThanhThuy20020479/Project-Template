@@ -15,13 +15,13 @@ Version mới (hỏi người dùng nếu chưa nói; gợi ý theo SemVer từ 
 4. Giao agent `doc-writer`: hoàn thiện `docs/handover/*`.
 5. Tạo `docs/handover/acceptance.md` từ `templates/acceptance.md`, điền bảng REQ ↔ test ↔ kết quả từ `docs/traceability.md`.
 6. Đổi `## [Unreleased]` trong CHANGELOG thành `## [X.Y.Z] - YYYY-MM-DD`, thêm mục `[Unreleased]` trống ở trên.
-7. Xuất bộ tài liệu phần mềm vào `releases/vX.Y.Z/` theo skill `office-docs`: Excel Thiết kế chi tiết, Unit test case, Báo cáo kết quả unit test (`--junit` từ bước 2), Message dùng chung, Cấu hình môi trường; Word Hướng dẫn build (`docs/handover/build-handbook.md`, đã rà khớp lệnh thật). Kèm bản sao bộ thiết kế mới nhất (`releases/design-v*`) nếu khách hàng cần trọn bộ. Render và xem từng file.
+7. Xuất bộ tài liệu phần mềm vào `releases/vX.Y.Z/` theo skill `office-docs`: Excel Thiết kế chi tiết, Thiết kế CSDL (ERD), Unit test case, Báo cáo kết quả unit test (`--junit` từ bước 2), Message dùng chung, Cấu hình môi trường; Word Hướng dẫn build (`docs/handover/build-handbook.md`, đã rà khớp lệnh thật). Kèm bản sao bộ thiết kế mới nhất (`releases/design-v*`) nếu khách hàng cần trọn bộ. Render và xem từng file.
 8. Đề xuất commit `chore(release): vX.Y.Z`. **Chỉ khi người dùng đồng ý**: commit, rồi `git tag -a vX.Y.Z -m "Release vX.Y.Z"`. Không push nếu người dùng chưa bảo.
 
 ## Checklist kết thúc
 - [ ] Test xanh, `trace.py --check` qua
 - [ ] CHANGELOG có mục X.Y.Z, mỗi dòng có mã REQ
 - [ ] `docs/handover/` đủ 5 file
-- [ ] `releases/vX.Y.Z/` có 5 file Excel (DetailDesign, UnitTestCase, UnitTestReport, CommonMessage, EnvConfig) và Word BuildHandbook, đã xem bằng mắt
+- [ ] `releases/vX.Y.Z/` có 6 file Excel (DetailDesign, ERD, UnitTestCase, UnitTestReport, CommonMessage, EnvConfig) và Word BuildHandbook, đã xem bằng mắt
 - [ ] Báo cáo unit test lấy từ lần chạy thật, kết luận ĐẠT
 - [ ] Tag đã tạo (nếu người dùng đồng ý)

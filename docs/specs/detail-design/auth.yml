@@ -18,7 +18,7 @@ functions:
     signature: "login(email: String, password: String) -> LoginResult"
     description: Xác thực email/mật khẩu, đếm số lần sai, khoá tài khoản.
     req: [REQ-001]
-    tables: [users]
+    tables: [users, login_histories]   # chỉ ghi tên bảng; định nghĩa ở db.yml (Excel ERD)
     input:
       - {name: email, type: String, description: Email người dùng}
       - {name: password, type: String, description: Mật khẩu dạng thô}
@@ -29,6 +29,7 @@ functions:
       3. So khớp bcrypt(password, password_hash).
          - Sai: failed_count += 1; nếu failed_count >= 5 → locked_until = hiện tại + 15 phút; lỗi INVALID_CREDENTIALS.
          - Đúng: failed_count = 0, locked_until = NULL; tạo token; trả LoginResult.
+      4. Mọi nhánh: ghi một dòng login_histories (result = SUCCESS / FAILED / LOCKED).
     errors:
       - {code: INVALID_CREDENTIALS, http: 401, message: MSG-E101}
       - {code: ACCOUNT_LOCKED, http: 423, message: MSG-E102}

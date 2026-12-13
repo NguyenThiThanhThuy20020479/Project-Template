@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Xuất 6 tài liệu Excel từ nguồn văn bản trong Git.
+"""Xuất 7 tài liệu Excel từ nguồn văn bản trong Git.
 
   python3 scripts/office/build_xlsx.py basic-design      [--version 1.0] [--outdir DIR | --out FILE]
   python3 scripts/office/build_xlsx.py detail-design
   python3 scripts/office/build_xlsx.py unit-test-case
   python3 scripts/office/build_xlsx.py unit-test-report  (--junit a.xml [b.xml ...] | --results file.yml) [--tester X]
+  python3 scripts/office/build_xlsx.py erd               # cần Graphviz (dot) để vẽ sơ đồ
   python3 scripts/office/build_xlsx.py common-message
   python3 scripts/office/build_xlsx.py env-config         [--env-example]   # --env-example: ghi lại .env.example
   python3 scripts/office/build_xlsx.py all ...            # tất cả (report chỉ khi có --junit/--results)
@@ -16,7 +17,7 @@ Nguồn:
   docs/specs/basic-design.yml        màn hình, item, sự kiện, chuyển màn hình
   docs/specs/messages.yml            message dùng chung (màn hình và API chỉ ghi mã)
   docs/specs/config.yml              thông số cấu hình / biến môi trường theo từng môi trường
-  docs/specs/db.yml                  bảng CSDL (dùng cho cả cơ bản và chi tiết)
+  docs/specs/db.yml                  bảng, cột, khoá ngoại → file Thiết kế CSDL (ERD)
   docs/specs/detail-design/*.yml     mỗi module một file
   docs/specs/unit-test/*.yml         test case, mỗi module một file (bỏ qua *.example.yml, results*.yml)
   docs/requirements/REQ-*.md         danh sách chức năng (tự động)
@@ -24,7 +25,7 @@ Nguồn:
   api/openapi.yml                    danh sách API (tự động)
 Cần: pip install openpyxl pyyaml (pillow nếu muốn chèn ảnh chụp màn hình).
 """
-import argparse, datetime as dt, glob, re, subprocess, sys
+import argparse, datetime as dt, glob, html, re, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -43,6 +44,7 @@ DOCS = {
     "detail-design": ("THIẾT KẾ CHI TIẾT", "DetailDesign"),
     "unit-test-case": ("UNIT TEST CASE", "UnitTestCase"),
     "unit-test-report": ("BÁO CÁO KẾT QUẢ UNIT TEST", "UnitTestReport"),
+    "erd": ("THIẾT KẾ CƠ SỞ DỮ LIỆU (ERD)", "ERD"),
     "common-message": ("DANH SÁCH MESSAGE DÙNG CHUNG", "CommonMessage"),
     "env-config": ("THÔNG SỐ CẤU HÌNH MÔI TRƯỜNG", "EnvConfig"),
 }
@@ -92,6 +94,10 @@ def load_openapi():
 
 def screen_ids():
     return {m.group(1) for f in (ROOT / "design").rglob("SCR-*") if (m := re.match(r"(SCR-\d{3,})", f.name))}
+
+def load_db():
+    p = SPECS / "db.yml"
+    return yload(p) if p.exists() else {}
 
 def load_messages():
     p = SPECS / "messages.yml"
@@ -236,7 +242,6 @@ def latest_version(entries, default="1.0"):
 def build_basic(wb, meta, version, date):
     src = yload(SPECS / "basic-design.yml")
     reqs, apis = load_ids("docs/requirements", "REQ"), load_openapi()
-    db = yload(SPECS / "db.yml").get("tables") or [] if (SPECS / "db.yml").exists() else []
     screens = src.get("screens") or []
     sids = {x.get("id") for x in screens} | screen_ids()
     msgs = {m.get("id"): m for m in load_messages()}
@@ -300,11 +305,6 @@ def build_basic(wb, meta, version, date):
     table(ws, row, [("No", 5), ("Method", 9), ("Đường dẫn", 30), ("Mô tả", 40), ("Mã trả về", 18), ("REQ", 14)],
           [[i, a["method"], a["path"], a["summary"], a["codes"], a["req"]] for i, a in enumerate(apis, 1)])
 
-    ws = new_sheet(wb, "Danh sách bảng"); row = title(ws, "DANH SÁCH BẢNG CSDL (lấy từ docs/specs/db.yml)")
-    table(ws, row, [("No", 5), ("Tên bảng", 20), ("Tên logic", 22), ("Mô tả", 50), ("Số cột", 8), ("REQ", 14)],
-          [[i, t.get("name"), t.get("logical"), t.get("description"), len(t.get("columns") or []), lst(t.get("req"))]
-           for i, t in enumerate(db, 1)])
-
     used = {}
     for x in screens:
         for e in x.get("events") or []:
@@ -326,8 +326,7 @@ def load_modules():
 def build_detail(wb, meta, version, date):
     mods, reqs = load_modules(), load_ids("docs/requirements", "REQ")
     msg_ids = {m.get("id") for m in load_messages()}
-    db = (yload(SPECS / "db.yml").get("tables") or []) if (SPECS / "db.yml").exists() else []
-    tnames = {t.get("name") for t in db}
+    tnames = {t.get("name") for t in load_db().get("tables") or []}
     hist = []
     for m in mods:
         for h in m.get("history") or []:
@@ -372,17 +371,6 @@ def build_detail(wb, meta, version, date):
             row = table(ws, row, [("No", 5), ("Mã lỗi", 22), ("HTTP", 16), ("Message", 0, 5)],
                         [[i, e.get("code"), e.get("http"), e.get("message")] for i, e in enumerate(f.get("errors") or [], 1)])
 
-    ws = new_sheet(wb, "Định nghĩa CSDL"); row = title(ws, "ĐỊNH NGHĨA BẢNG CSDL (docs/specs/db.yml)")
-    for t in db:
-        row = section(ws, row, f"{s(t.get('name'))} — {s(t.get('logical'))}: {s(t.get('description'))}")
-        row = table(ws, row, [("No", 5), ("Tên cột", 18), ("Tên logic", 22), ("Kiểu", 13), ("Độ dài", 8), ("PK", 5),
-                              ("Not null", 9), ("Unique", 8), ("Mặc định", 18), ("Ghi chú", 30)],
-                    [[i, c.get("name"), c.get("logical"), c.get("type"), c.get("length"), "✓" if c.get("pk") else "",
-                      "✓" if c.get("nullable") is False else "", "✓" if c.get("unique") else "", c.get("default"), c.get("note")]
-                     for i, c in enumerate(t.get("columns") or [], 1)])
-        if t.get("indexes"):
-            row = table(ws, row, [("No", 5), ("Index", 18), ("Cột", 22), ("Unique", 13)],
-                        [[i, x.get("name"), lst(x.get("columns")), "✓" if x.get("unique") else ""] for i, x in enumerate(t["indexes"], 1)])
     return hist
 
 # ---------------------------------------------------------------- Unit test
@@ -669,6 +657,136 @@ def env_example_text(src):
         out.append("")
     return "\n".join(out)
 
+# ---------------------------------------------------------------- Thiết kế CSDL (ERD)
+
+def db_relations(tables):
+    """Quan hệ suy ra từ cột có fk. Trả về list dict và cảnh báo tham chiếu sai."""
+    cols = {t.get("name"): {c.get("name"): c for c in t.get("columns") or []} for t in tables}
+    rels = []
+    for t in tables:
+        for c in t.get("columns") or []:
+            fk = c.get("fk")
+            if not fk: continue
+            pt, pc = fk.get("table"), fk.get("column", "id")
+            if pt not in cols: warn(f"erd: {t.get('name')}.{c.get('name')} trỏ tới bảng {pt} không có trong db.yml"); continue
+            if pc not in cols[pt]: warn(f"erd: {t.get('name')}.{c.get('name')} trỏ tới cột {pt}.{pc} không tồn tại")
+            rels.append({"parent": pt, "pcol": pc, "child": t.get("name"), "ccol": c.get("name"),
+                         "kind": "1-1" if c.get("unique") else "1-N", "optional": c.get("nullable") is not False,
+                         "on_delete": fk.get("on_delete") or "", "name": fk.get("name") or f"fk_{t.get('name')}_{c.get('name')}"})
+    return rels
+
+def erd_dot(tables, rels):
+    e = lambda v: html.escape(s(v))
+    fk_cols = {(r["child"], r["ccol"]) for r in rels}
+    out = ['digraph ERD {', '  graph [rankdir=LR, splines=spline, nodesep=0.6, ranksep=1.1, bgcolor=white, pad=0.3];',
+           '  node [shape=plaintext, fontname="DejaVu Sans", fontsize=10];',
+           '  edge [fontname="DejaVu Sans", fontsize=9, color="#1F4E78", dir=both];']
+    groups = {}
+    for t in tables: groups.setdefault(s(t.get("group")), []).append(t)
+    for gi, (g, ts) in enumerate(groups.items()):
+        if g: out += [f'  subgraph cluster_{gi} {{', f'    label="{e(g)}"; fontname="DejaVu Sans"; fontsize=11; fontcolor="#1F4E78";',
+                      '    style="rounded,dashed"; color="#9DB7D5";']
+        for t in ts:
+            rows = []
+            for c in t.get("columns") or []:
+                key = ("PK " if c.get("pk") else "") + ("FK" if (t.get("name"), c.get("name")) in fk_cols else "")
+                typ = s(c.get("type")) + (f"({c.get('length')})" if c.get("length") else "")
+                name = f"<B>{e(c.get('name'))}</B>" if c.get("pk") else e(c.get("name"))
+                if c.get("nullable") is False and not c.get("pk"): name += " *"
+                key_html = f'<FONT COLOR="#C00000">{key.strip()}</FONT>' if key.strip() else " "
+                rows.append(f'<TR><TD ALIGN="LEFT" PORT="{e(c.get("name"))}_l">{key_html}</TD>'
+                            f'<TD ALIGN="LEFT">{name}</TD><TD ALIGN="LEFT" PORT="{e(c.get("name"))}_r"><FONT COLOR="#666666">{e(typ)}</FONT></TD></TR>')
+            label = ('<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#1F4E78">'
+                     f'<TR><TD COLSPAN="3" BGCOLOR="#1F4E78"><FONT COLOR="white"><B>{e(t.get("name"))}</B></FONT><BR/>'
+                     f'<FONT COLOR="#DDEBF7" POINT-SIZE="9">{e(t.get("logical"))}</FONT></TD></TR>' + "".join(rows) + '</TABLE>>')
+            out.append(f'    "{e(t.get("name"))}" [label={label}];')
+        if g: out.append('  }')
+    for r in rels:
+        head = ("tee" if r["kind"] == "1-1" else "crow") + ("odot" if r["optional"] else "tee")
+        out.append(f'  "{r["parent"]}":"{r["pcol"]}_r":e -> "{r["child"]}":"{r["ccol"]}_l":w [arrowtail=teetee, arrowhead={head}];')
+    out.append('}')
+    return "\n".join(out)
+
+def render_erd(dot_src, png):
+    if not shutil.which("dot"):
+        warn("erd: không có Graphviz (dot) — sheet ERD sẽ không có hình. Cài: sudo apt install graphviz / brew install graphviz")
+        return None
+    r = subprocess.run(["dot", "-Tpng", "-Gdpi=110", "-o", str(png)], input=dot_src, text=True, capture_output=True)
+    if r.returncode != 0: warn(f"erd: dot lỗi: {r.stderr.strip()[:200]}"); return None
+    return png
+
+def build_erd(wb, meta, version, date, outdir=None):
+    src = load_db()
+    tables, reqs = src.get("tables") or [], load_ids("docs/requirements", "REQ")
+    rels = db_relations(tables)
+    seen = set()
+    for t in tables:
+        n = t.get("name")
+        if n in seen: warn(f"erd: trùng bảng {n}")
+        seen.add(n)
+        cnames = [c.get("name") for c in t.get("columns") or []]
+        if not any(c.get("pk") for c in t.get("columns") or []): warn(f"erd: bảng {n} không có khoá chính")
+        for x in t.get("indexes") or []:
+            for c in lst(x.get("columns")):
+                if c not in cnames: warn(f"erd: index {x.get('name')} dùng cột {n}.{c} không tồn tại")
+        for r in lst(t.get("req")):
+            if r not in reqs: warn(f"erd: bảng {n} tham chiếu {r} không có file REQ")
+    # bảng được hàm nào dùng (detail-design → tables)
+    used = {}
+    for mod in load_modules():
+        for f in mod.get("functions") or []:
+            for tn in lst(f.get("tables")): used.setdefault(tn, []).append(f.get("id"))
+
+    cover(wb, meta, DOCS["erd"][0], version, date)
+    history_sheet(wb, src.get("history") or [])
+
+    ws = new_sheet(wb, "ERD"); title(ws, "SƠ ĐỒ QUAN HỆ THỰC THỂ (ERD)")
+    ws.page_setup.paperSize = ws.PAPERSIZE_A3
+    ws.cell(row=2, column=1, value="PK: khoá chính · FK: khoá ngoại · *: bắt buộc (NOT NULL) · Đầu chân chim: phía nhiều · Vòng tròn: không bắt buộc"
+            ).font = Font(name=FONT, size=9, italic=True, color="666666")
+    dot_src = erd_dot(tables, rels)
+    if outdir is not None and tables:
+        tmp = Path(tempfile.mkdtemp()) / "erd.png"
+        png = render_erd(dot_src, tmp)
+        if png:
+            from openpyxl.drawing.image import Image
+            img = Image(str(png)); ratio = min(1, 1400 / img.width)
+            img.width, img.height = int(img.width * ratio), int(img.height * ratio)
+            ws.add_image(img, "A4")
+            outdir.mkdir(parents=True, exist_ok=True)
+            shutil.copy(png, outdir / "_erd.png")   # main() đổi tên theo file Excel
+    ws.column_dimensions["A"].width = 12
+
+    ws = new_sheet(wb, "Danh sách bảng"); row = title(ws, "DANH SÁCH BẢNG")
+    table(ws, row, [("No", 5), ("Tên bảng", 22), ("Tên logic", 22), ("Nhóm", 14), ("Mô tả", 46), ("Số cột", 8), ("REQ", 12), ("Dùng bởi hàm", 22)],
+          [[i, t.get("name"), t.get("logical"), t.get("group"), t.get("description"), len(t.get("columns") or []), lst(t.get("req")),
+            list(dict.fromkeys(used.get(t.get("name"), [])))] for i, t in enumerate(tables, 1)])
+    for i, t in enumerate(tables, 1): link(ws, row + i, 2, t.get("name", ""))
+
+    ws = new_sheet(wb, "Quan hệ"); row = title(ws, "DANH SÁCH QUAN HỆ (KHOÁ NGOẠI)")
+    table(ws, row, [("No", 5), ("Tên khoá ngoại", 30), ("Bảng cha", 18), ("Cột cha", 12), ("Bảng con", 18), ("Cột FK", 14),
+                    ("Kiểu", 7), ("Bắt buộc", 9), ("ON DELETE", 12)],
+          [[i, r["name"], r["parent"], r["pcol"], r["child"], r["ccol"], r["kind"], "" if r["optional"] else "✓", r["on_delete"]]
+           for i, r in enumerate(rels, 1)])
+
+    for t in tables:
+        ws = new_sheet(wb, t.get("name")); row = title(ws, f"{s(t.get('name'))} — {s(t.get('logical'))}")
+        for col, w in zip("ABCDEFGHIJK", (22, 18, 22, 13, 8, 5, 18, 9, 8, 22, 30)): ws.column_dimensions[col].width = w
+        row = kv(ws, row, [("Tên bảng", t.get("name")), ("Tên logic", t.get("logical")), ("Nhóm", t.get("group")),
+                           ("Mô tả", t.get("description")), ("REQ", lst(t.get("req"))),
+                           ("Dùng bởi hàm", list(dict.fromkeys(used.get(t.get("name"), []))))], last_col=11)
+        row = section(ws, row, "Định nghĩa cột")
+        row = table(ws, row, [("No", 5), ("Tên cột", 18), ("Tên logic", 22), ("Kiểu", 13), ("Độ dài", 8), ("PK", 5),
+                              ("FK → bảng.cột", 18), ("Not null", 9), ("Unique", 8), ("Mặc định", 16), ("Ghi chú", 30)],
+                    [[i, c.get("name"), c.get("logical"), c.get("type"), c.get("length"), "✓" if c.get("pk") else "",
+                      f"{c['fk'].get('table')}.{c['fk'].get('column', 'id')}" if c.get("fk") else "",
+                      "✓" if c.get("nullable") is False else "", "✓" if c.get("unique") else "", c.get("default"), c.get("note")]
+                     for i, c in enumerate(t.get("columns") or [], 1)])
+        row = section(ws, row, "Index")
+        table(ws, row, [("No", 5), ("Tên index", 18), ("Cột", 22), ("Unique", 13)],
+              [[i, x.get("name"), lst(x.get("columns")), "✓" if x.get("unique") else ""] for i, x in enumerate(t.get("indexes") or [], 1)])
+    return src.get("history") or []
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("doc", choices=list(DOCS) + ["all"])
@@ -693,9 +811,10 @@ def main():
 
     builders = {"basic-design": build_basic, "detail-design": build_detail, "unit-test-case": build_ut_case,
                 "common-message": build_common_message,
+                "erd": lambda wb, m, v, d: build_erd(wb, m, v, d, None if a.check else (Path(a.out).parent if a.out else ROOT / a.outdir)),
                 "env-config": lambda wb, m, v, d: build_env_config(wb, m, v, d, a.env_example)}
-    docs = [d for d in docs if d not in ("common-message", "env-config")
-            or (SPECS / {"common-message": "messages.yml", "env-config": "config.yml"}[d]).exists()]
+    docs = [d for d in docs if d not in ("common-message", "env-config", "erd")
+            or (SPECS / {"common-message": "messages.yml", "env-config": "config.yml", "erd": "db.yml"}[d]).exists()]
     for d in docs:
         wb = Workbook()
         if d == "unit-test-report":
@@ -710,6 +829,8 @@ def main():
         out = Path(a.out) if a.out else ROOT / a.outdir / f"{meta.get('project_code') or 'PROJECT'}_{DOCS[d][1]}_v{version}.xlsx"
         if "<" in out.name: out = out.with_name(re.sub(r"<[^>]*>", "PROJECT", out.name))
         out.parent.mkdir(parents=True, exist_ok=True); wb.save(out)
+        if d == "erd" and (out.parent / "_erd.png").exists():   # hình sơ đồ đi kèm, cùng tên file Excel
+            (out.parent / "_erd.png").replace(out.with_suffix(".png"))
         print(f"Đã ghi {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}  ({len(wb.sheetnames)} sheet)")
 
     for w in dict.fromkeys(WARN): print(f"! {w}", file=sys.stderr)

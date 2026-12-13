@@ -12,6 +12,7 @@ Mỗi dòng ghi mã REQ liên quan.
 
 ### Changed
 - Message đăng nhập đổi mã MSG-E001/E002 → MSG-E101/E102 (dải 001–099 dành cho message dùng chung).
+- Phần CSDL tách khỏi Thiết kế cơ bản và Thiết kế chi tiết thành Excel riêng **Thiết kế CSDL (ERD)**: sơ đồ quan hệ (Graphviz), danh sách bảng, khoá ngoại, mỗi bảng một sheet; nguồn `docs/specs/db.yml` thêm `fk:` và `history`.
 - `md2docx.js` hỗ trợ khối lệnh, mã trong câu, danh sách đánh số, ghi chú `>`.
 
 <!--

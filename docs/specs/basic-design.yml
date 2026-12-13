@@ -1,7 +1,7 @@
 # NGUỒN của file Excel "Thiết kế cơ bản" (Basic Design).
-# Người viết: skill design-handoff / design-update (màn hình, item, sự kiện), agent architect (API, DB qua db.yml).
+# Người viết: skill design-handoff / design-update (màn hình, item, sự kiện), agent architect (API).
 # Xuất Excel: python3 scripts/office/build_xlsx.py basic-design
-# Danh sách chức năng lấy tự động từ docs/requirements/, danh sách API từ api/openapi.yml, bảng DB từ docs/specs/db.yml.
+# Danh sách chức năng lấy tự động từ docs/requirements/, danh sách API từ api/openapi.yml CSDL tách riêng: docs/specs/db.yml → Excel ERD.
 
 history:            # Lịch sử sửa đổi tài liệu (mới nhất ở cuối)
   - version: "1.0"

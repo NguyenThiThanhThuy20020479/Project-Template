@@ -130,7 +130,7 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
 │   ├── bugs/                  BUG-NNN-*.md: lỗi, nguyên nhân gốc, test hồi quy
 │   ├── plan.md                Bảng TASK-NNN
 │   ├── traceability.md        Ma trận truy vết (tự tạo, không sửa tay)
-│   ├── specs/                 Nguồn 6 file Excel: basic-design, db, messages, config, detail-design/, unit-test/
+│   ├── specs/                 Nguồn 7 file Excel: basic-design, db (ERD), messages, config, detail-design/, unit-test/
 │   └── handover/              Tài liệu bàn giao: build-handbook.md (→ Word), cài đặt, vận hành, nghiệm thu…
 │
 ├── design/
@@ -210,7 +210,7 @@ Skill là **quy trình của một pha**, nằm ở `.claude/skills/<tên>/SKILL
 | `implement-task` | Làm một task | `test-writer` → `reviewer` → `doc-writer` | Branch, commit, test xanh, đề xuất PR |
 | `bug-fix` | Có báo lỗi, log hoặc test đỏ | `bug-fixer` → `reviewer` | BUG đã sửa, có test hồi quy |
 | `release-handover` | Ra bản phần mềm | `doc-writer` | CHANGELOG, `docs/handover/`, biên bản nghiệm thu, 3 Excel (thiết kế chi tiết, UT case, UT report), tag `vX.Y.Z` |
-| `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | 2 Word (yêu cầu tổng quan, hướng dẫn build), PPT, 6 Excel (thiết kế cơ bản, chi tiết, UT case, UT report, message, cấu hình env) |
+| `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | 2 Word (yêu cầu tổng quan, hướng dẫn build), PPT, 7 Excel (thiết kế cơ bản, chi tiết, CSDL/ERD, UT case, UT report, message, cấu hình env) |
 
 > `design-handoff` và `design-update` là **bản của dự án**, được chỉnh từ hai skill cá nhân `design-to-handoff` và `design-doc-update` cho khớp quy ước này (mã SCR/REQ, tag `design-vX.Y`, commit qua được hook).
 > Trong repo này luôn dùng bản của dự án. Bản cá nhân không biết về tag, CHANGELOG và hook của repo.
@@ -358,10 +358,11 @@ Muốn biết **vì sao** một việc được làm như vậy:
 |---|---|---|
 | Git, Python 3 | Hook, `trace.py`, script version thiết kế | Có |
 | Claude Code (desktop app hoặc CLI) | Chạy skill và agent | Có |
-| Python `openpyxl`, `pyyaml`, `pillow` | Xuất 6 file Excel (`scripts/office/build_xlsx.py`) | Khi xuất Excel; CI tự cài |
+| Python `openpyxl`, `pyyaml`, `pillow` | Xuất 7 file Excel (`scripts/office/build_xlsx.py`) | Khi xuất Excel; CI tự cài |
 | Node.js + `docx`, `pptxgenjs` | Xuất `.docx`/`.pptx` trong skill thiết kế | Khi làm tài liệu thiết kế |
 | Python Pillow (numpy tuỳ chọn) | Tạo nền slide | Khi làm `.pptx` |
 | Chrome hoặc Chromium | Chụp màn hình thiết kế (`capture.sh`) | Khi làm tài liệu thiết kế |
+| Graphviz (`dot`) | Vẽ sơ đồ ERD | Khi xuất ERD |
 | LibreOffice, `pdftoppm` | Render `.docx`/`.pptx`/`.xlsx` để kiểm tra | Khi xuất tài liệu Office |
 | GitHub (Actions) | Chạy CI | Không, mọi thứ chạy được ở máy |
 

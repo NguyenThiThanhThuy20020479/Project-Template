@@ -1,8 +1,21 @@
-# NGUỒN định nghĩa CSDL — dùng chung cho Thiết kế cơ bản (danh sách bảng) và Thiết kế chi tiết (định nghĩa cột).
-# Người viết: agent architect.
+# NGUỒN của file Excel "Thiết kế CSDL (ERD)": sơ đồ quan hệ, danh sách bảng, quan hệ, định nghĩa từng bảng.
+# Người viết: agent architect. Thiết kế chi tiết (detail-design/*.yml → tables) chỉ ghi TÊN bảng.
+# Xuất Excel: python3 scripts/office/build_xlsx.py erd   (cần Graphviz `dot` để vẽ sơ đồ)
+#
+# Khoá ngoại khai báo ngay trên cột: fk: {table: <bảng cha>, column: <cột>, on_delete: CASCADE|SET NULL|RESTRICT}
+#   Cột FK có unique: true → quan hệ 1-1, ngược lại 1-N. Cột FK nullable: true → quan hệ không bắt buộc.
+# Đổi bảng/cột sau khi đã phát hành: thêm migration và ghi vào history; không sửa migration cũ.
+
+history:
+  - version: "1.0"
+    date: 2026-12-13
+    author: <Người lập>
+    content: Tạo mới
+
 tables:
   - name: users
     logical: Người dùng
+    group: Xác thực          # nhóm nghiệp vụ, dùng để gom bảng trên sơ đồ
     description: Tài khoản đăng nhập hệ thống.
     req: [REQ-001]
     columns:
@@ -14,3 +27,18 @@ tables:
       - {name: created_at, logical: Ngày tạo, type: TIMESTAMP, nullable: false, default: CURRENT_TIMESTAMP}
     indexes:
       - {name: uq_users_email, columns: [email], unique: true}
+
+  - name: login_histories
+    logical: Lịch sử đăng nhập
+    group: Xác thực
+    description: Mỗi lần đăng nhập (thành công hay thất bại) ghi một dòng, phục vụ tra soát.
+    req: [REQ-001]
+    columns:
+      - {name: id, logical: Mã lịch sử, type: BIGINT, pk: true, nullable: false, note: Tự tăng}
+      - {name: user_id, logical: Người dùng, type: BIGINT, nullable: true, fk: {table: users, column: id, on_delete: SET NULL}, note: NULL khi email không tồn tại}
+      - {name: email_input, logical: Email đã nhập, type: VARCHAR, length: 255, nullable: false}
+      - {name: result, logical: Kết quả, type: VARCHAR, length: 20, nullable: false, note: "SUCCESS | FAILED | LOCKED"}
+      - {name: ip_address, logical: Địa chỉ IP, type: VARCHAR, length: 45, nullable: true}
+      - {name: created_at, logical: Thời điểm, type: TIMESTAMP, nullable: false, default: CURRENT_TIMESTAMP}
+    indexes:
+      - {name: ix_login_histories_user, columns: [user_id, created_at]}

@@ -1,4 +1,4 @@
-# docs/specs — Nguồn của 6 file Excel
+# docs/specs — Nguồn của 7 file Excel
 
 File Excel **không sửa tay**: sửa YAML ở đây rồi xuất lại (`scripts/office/build_xlsx.py`, skill `office-docs`).
 
@@ -6,7 +6,7 @@ File Excel **không sửa tay**: sửa YAML ở đây rồi xuất lại (`scrip
 |---|---|---|
 | `_meta.yml` | Trang bìa mọi file (dự án, khách hàng, người lập/kiểm tra/duyệt) | Người dùng, một lần |
 | `basic-design.yml` | Thiết kế cơ bản: màn hình, item, sự kiện, chuyển màn hình, message | design-handoff, design-update |
-| `db.yml` | Danh sách bảng (Thiết kế cơ bản) và Định nghĩa CSDL (Thiết kế chi tiết) | architect |
+| `db.yml` | Thiết kế CSDL (ERD): sơ đồ, bảng, khoá ngoại (`fk:` trên cột), index. Các tài liệu khác chỉ ghi tên bảng | architect |
 | `detail-design/<module>.yml` | Thiết kế chi tiết: module `MOD-*`, hàm `FN-*` | architect, implement-task, bug-fixer |
 | `unit-test/<module>.yml` | Unit test case: `UT-*`, mỗi case trỏ tới đúng tên hàm test | test-writer, bug-fixer |
 | `messages.yml` | Danh sách message dùng chung (màn hình và API chỉ ghi mã) | design-handoff, design-update, architect |

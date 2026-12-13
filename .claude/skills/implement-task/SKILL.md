@@ -33,7 +33,7 @@ Khuôn đầu vào/đầu ra của các agent: `docs/agents-io.md`.
 - Chỉ làm trong phạm vi task. Phát hiện việc ngoài phạm vi → ghi vào `docs/plan.md` thành task mới, không làm luôn.
 - Cần quyết định kiến trúc chưa có ADR → dừng, đề xuất gọi `architect`.
 - Chạy **toàn bộ** test, phải xanh. Commit theo từng bước hợp lý: `feat(<scope>): <mô tả> [REQ-012]`.
-- Hàm mới hoặc xử lý đổi so với thiết kế → cập nhật `docs/specs/detail-design/<module>.yml` (và `db.yml` nếu đổi bảng) cho khớp code.
+- Hàm mới hoặc xử lý đổi so với thiết kế → cập nhật `docs/specs/detail-design/<module>.yml` (và `docs/specs/db.yml` nếu đổi bảng/cột/khoá ngoại — kèm migration) cho khớp code.
 - Câu thông báo mới → thêm mã vào `docs/specs/messages.yml`, code dùng mã. Code đọc biến môi trường mới → thêm vào `docs/specs/config.yml`, chạy `build_xlsx.py env-config --env-example`.
 
 ### 4. Review — agent `reviewer`

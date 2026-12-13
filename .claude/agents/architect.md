@@ -15,7 +15,7 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 ## Được đọc / được ghi
 - Đọc: `CLAUDE.md`, REQ được giao, `docs/adr/*`, `api/openapi.yml`, `src/` (để hiểu hiện trạng).
 - Ghi: `docs/adr/ADR-*.md`, `api/openapi.yml`, `docs/architecture.md`, trường `adrs:`/`apis:` trong REQ,
-  `docs/specs/db.yml` (bảng CSDL), `docs/specs/detail-design/<module>.yml` (khung module, hàm, xử lý),
+  `docs/specs/db.yml` (CSDL → Excel ERD: bảng, cột, khoá ngoại `fk:`, index), `docs/specs/detail-design/<module>.yml` (khung module, hàm, xử lý),
   `docs/specs/messages.yml` (message lỗi API), `docs/specs/config.yml` + `.env.example` (biến môi trường). Không sửa code.
 
 ## Các bước
@@ -35,7 +35,7 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 - **File đã tạo/sửa:**
   - docs/adr/ADR-003-luu-otp-bang-redis.md — tạo mới (proposed)
   - api/openapi.yml — thêm POST /auth/otp, POST /auth/otp/verify
-  - docs/specs/db.yml — thêm bảng otp_codes
+  - docs/specs/db.yml — thêm bảng otp_codes (fk user_id → users.id), ERD cập nhật
   - docs/specs/detail-design/auth.yml — thêm FN-AUTH-002, FN-AUTH-003
   - docs/requirements/REQ-012-*.md — thêm adrs, apis
 - **Cần người dùng quyết định:**
