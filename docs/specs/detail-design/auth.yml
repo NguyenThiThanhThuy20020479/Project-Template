@@ -30,5 +30,5 @@ functions:
          - Sai: failed_count += 1; nếu failed_count >= 5 → locked_until = hiện tại + 15 phút; lỗi INVALID_CREDENTIALS.
          - Đúng: failed_count = 0, locked_until = NULL; tạo token; trả LoginResult.
     errors:
-      - {code: INVALID_CREDENTIALS, http: 401, message: MSG-E001}
-      - {code: ACCOUNT_LOCKED, http: 423, message: MSG-E002}
+      - {code: INVALID_CREDENTIALS, http: 401, message: MSG-E101}
+      - {code: ACCOUNT_LOCKED, http: 423, message: MSG-E102}

@@ -1,13 +1,13 @@
 ---
 name: office-docs
-description: Cập nhật nguồn và xuất bộ tài liệu Office của dự án — Word yêu cầu tổng quan (phần chung), PPT thiết kế, Excel thiết kế cơ bản, thiết kế chi tiết, unit test case, báo cáo kết quả unit test. Dùng khi người dùng nói "xuất tài liệu", "xuất excel", "xuất word", "basic design", "detail design", "thiết kế cơ bản", "thiết kế chi tiết", "unit test case", "test report", "báo cáo unit test", "gửi tài liệu cho khách", hoặc khi skill khác (design-handoff, design-update, release-handover) cần xuất file Office.
+description: Cập nhật nguồn và xuất bộ tài liệu Office của dự án — Word yêu cầu tổng quan (phần chung), Word hướng dẫn build, PPT thiết kế, Excel thiết kế cơ bản, thiết kế chi tiết, unit test case, báo cáo kết quả unit test, danh sách message dùng chung, thông số cấu hình môi trường (env). Dùng khi người dùng nói "xuất tài liệu", "xuất excel", "xuất word", "basic design", "detail design", "thiết kế cơ bản", "thiết kế chi tiết", "unit test case", "test report", "báo cáo unit test", "message", "biến môi trường", "env", "config", "handbook", "hướng dẫn build", "gửi tài liệu cho khách", hoặc khi skill khác (design-handoff, design-update, release-handover) cần xuất file Office.
 ---
 
 # Bộ tài liệu Office
 
 Nguyên tắc: **file Office không phải bản gốc.** Bản gốc là văn bản trong Git (Markdown, YAML) — xem được khác biệt, gắn mã REQ/SCR/BUG, Claude sửa được. File Office được **xuất ra** từ nguồn, mỗi lần chốt version một bộ, nằm trong `releases/` và không sửa tay.
 
-## Sáu tài liệu
+## Chín tài liệu
 
 | # | Tài liệu | Nguồn | Ai cập nhật nguồn | Đi theo version |
 |---|---|---|---|---|
@@ -17,6 +17,9 @@ Nguyên tắc: **file Office không phải bản gốc.** Bản gốc là văn b
 | 4 | Excel — Thiết kế chi tiết | `docs/specs/detail-design/<module>.yml`, `docs/specs/db.yml` | `architect` (khung), implement-task (cập nhật khi code) | Phần mềm `vX.Y.Z` |
 | 5 | Excel — Unit test case | `docs/specs/unit-test/<module>.yml` | `test-writer`, `bug-fixer` (case hồi quy) | Phần mềm `vX.Y.Z` |
 | 6 | Excel — Báo cáo kết quả unit test | test case + JUnit XML từ lần chạy test | release-handover / người dùng | Phần mềm `vX.Y.Z` |
+| 7 | Excel — Danh sách message dùng chung | `docs/specs/messages.yml` | design-handoff / design-update (message màn hình), `architect` (lỗi API), implement-task | Thiết kế và phần mềm |
+| 8 | Excel — Thông số cấu hình môi trường (env) | `docs/specs/config.yml` (sinh luôn `.env.example`) | `architect`, implement-task (thêm biến mới) | Phần mềm `vX.Y.Z` |
+| 9 | Word — Hướng dẫn build hệ thống | `docs/handover/build-handbook.md` | `doc-writer`, release-handover | Phần mềm `vX.Y.Z` |
 
 Word chỉ chứa **phần chung** (mục tiêu, phạm vi, vai trò, quy định chung, phi chức năng, Design System, thuật ngữ). Chi tiết từng màn hình nằm ở Excel Thiết kế cơ bản — không lặp lại trong Word.
 
@@ -27,7 +30,8 @@ Hướng dẫn lệnh và cài công cụ: `scripts/office/README.md`. Mẫu Wor
 | Mã | Ở đâu | Ví dụ |
 |---|---|---|
 | `SCR-NNN` | `basic-design.yml` → `screens` | SCR-001 |
-| `MSG-<loại>NNN` | `basic-design.yml` → `messages` (E lỗi, W cảnh báo, I thông tin, C xác nhận) | MSG-E001 |
+| `MSG-<loại>NNN` | `messages.yml` (E lỗi, W cảnh báo, I thông tin, C xác nhận; 001–099 dùng chung, 101+ theo chức năng). Màn hình và hàm chỉ ghi mã | MSG-E101 |
+| Biến môi trường | `config.yml` → `groups[].params[].key`, CHỮ_HOA | DB_URL |
 | `MOD-<TÊN>` | `detail-design/<module>.yml` → `module.id` | MOD-AUTH |
 | `FN-<TÊN>-NNN` | `detail-design/<module>.yml` → `functions[].id` | FN-AUTH-001 |
 | `UT-<TÊN>-NNN` | `unit-test/<module>.yml` → `cases[].id` | UT-AUTH-001 |
@@ -57,11 +61,15 @@ Thư mục đích:
 node .claude/skills/design-update/scripts/md2docx.js docs/requirement.md <dir>/<Tên>_vX.Y.docx
 node .claude/skills/design-update/scripts/build_deck.js docs/deck.json <dir>/<Tên>_vX.Y.pptx
 python3 scripts/office/build_xlsx.py basic-design --version X.Y --outdir <dir>
+python3 scripts/office/build_xlsx.py common-message --version X.Y --outdir <dir>
 
 # Bộ phần mềm
 python3 scripts/office/build_xlsx.py detail-design  --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py unit-test-case --version X.Y.Z --outdir releases/vX.Y.Z
 python3 scripts/office/build_xlsx.py unit-test-report --version X.Y.Z --outdir releases/vX.Y.Z --junit "<đường dẫn JUnit XML>"
+python3 scripts/office/build_xlsx.py common-message --version X.Y.Z --outdir releases/vX.Y.Z
+python3 scripts/office/build_xlsx.py env-config     --version X.Y.Z --outdir releases/vX.Y.Z
+node .claude/skills/design-update/scripts/md2docx.js docs/handover/build-handbook.md releases/vX.Y.Z/<MÃ>_BuildHandbook_vX.Y.Z.docx --accent 1F4E78
 ```
 JUnit XML: Java `target/surefire-reports/*.xml`, pytest `--junitxml=report.xml`, Jest `jest-junit`, Go `go-junit-report`. Không có → điền `docs/specs/unit-test/results-<ngày>.yml` theo `results.example.yml` và dùng `--results`.
 
@@ -70,6 +78,11 @@ JUnit XML: Java `target/surefire-reports/*.xml`, pytest `--junitxml=report.xml`,
 
 ### 5. Commit
 `docs(specs): <mô tả> [REQ-NNN]` khi sửa nguồn; file trong `releases/` commit cùng commit chốt version.
+
+### Quy tắc riêng
+- **Message**: nội dung câu chỉ viết ở `messages.yml`; màn hình (`basic-design.yml`) và hàm (`detail-design/*.yml`) chỉ ghi mã. Mã đã phát hành không đổi nghĩa — bỏ thì `status: deprecated`.
+- **Biến môi trường**: thêm/đổi/bỏ biến → sửa `config.yml`, chạy `build_xlsx.py env-config --env-example` để sinh lại `.env.example`, commit cùng code đọc biến đó. **Không ghi giá trị bí mật thật** — chỉ `<secret:tên>`.
+- **Hướng dẫn build**: mọi lệnh trong `build-handbook.md` phải chạy thử được trên repo hiện tại trước khi xuất bản giao khách.
 
 ## Điều kiện dừng
 - Thiếu công cụ (`openpyxl`, `docx`, `pptxgenjs`, LibreOffice) → hướng dẫn cài theo `scripts/office/README.md`, không tự cài vào hệ thống khi chưa hỏi.
@@ -80,4 +93,5 @@ JUnit XML: Java `target/surefire-reports/*.xml`, pytest `--junitxml=report.xml`,
 - [ ] `build_xlsx.py all --check` không còn cảnh báo (hoặc đã báo người dùng từng cảnh báo còn lại)
 - [ ] Các file đã xuất nằm đúng thư mục version, tên có hậu tố version
 - [ ] Đã render và xem từng file
+- [ ] `.env.example` khớp `config.yml`, không có bí mật thật
 - [ ] Không sửa file nào trong `releases/` của version cũ

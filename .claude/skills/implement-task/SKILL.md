@@ -34,6 +34,7 @@ Khuôn đầu vào/đầu ra của các agent: `docs/agents-io.md`.
 - Cần quyết định kiến trúc chưa có ADR → dừng, đề xuất gọi `architect`.
 - Chạy **toàn bộ** test, phải xanh. Commit theo từng bước hợp lý: `feat(<scope>): <mô tả> [REQ-012]`.
 - Hàm mới hoặc xử lý đổi so với thiết kế → cập nhật `docs/specs/detail-design/<module>.yml` (và `db.yml` nếu đổi bảng) cho khớp code.
+- Câu thông báo mới → thêm mã vào `docs/specs/messages.yml`, code dùng mã. Code đọc biến môi trường mới → thêm vào `docs/specs/config.yml`, chạy `build_xlsx.py env-config --env-example`.
 
 ### 4. Review — agent `reviewer`
 - Đầu vào: `pham_vi: main...HEAD`, `ma: REQ-012`.

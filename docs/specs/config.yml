@@ -1,0 +1,115 @@
+# NGUỒN của file Excel "Thông số cấu hình môi trường" (Environment Config) và của file .env.example.
+# Mọi biến môi trường / tham số cấu hình mà hệ thống đọc đều phải có ở đây.
+# Xuất Excel:        python3 scripts/office/build_xlsx.py env-config
+# Sinh .env.example: python3 scripts/office/build_xlsx.py env-config --env-example
+#
+# Bí mật (secret: true): KHÔNG ghi giá trị thật. Chỉ ghi nơi lưu, dạng <secret:tên> (vd <secret:prod/db-password>).
+# Script cảnh báo nếu một tham số bí mật có giá trị không ở dạng <...>.
+# Giá trị theo môi trường: values.<id môi trường>; bỏ trống = dùng default.
+
+history:
+  - version: "1.0"
+    date: 2026-12-13
+    author: <Người lập>
+    content: Tạo mới
+
+environments:
+  - id: local
+    name: Máy lập trình
+    url: http://localhost:8080
+    secret_store: File .env trên máy (không commit)
+  - id: dev
+    name: Phát triển (dev)
+    url: https://dev.<tên-miền>
+    secret_store: <GitHub Actions secrets / Vault>
+  - id: staging
+    name: Kiểm thử (staging)
+    url: https://staging.<tên-miền>
+    secret_store: <Vault>
+  - id: production
+    name: Vận hành (production)
+    url: https://<tên-miền>
+    secret_store: <Vault>
+
+groups:
+  - name: Ứng dụng
+    params:
+      - key: APP_ENV
+        property: spring.profiles.active      # khoá trong application.yml (nếu dùng Spring); bỏ nếu không có
+        description: Tên môi trường đang chạy
+        type: string
+        required: true
+        values: {local: local, dev: dev, staging: staging, production: production}
+      - key: APP_PORT
+        property: server.port
+        description: Cổng HTTP của ứng dụng
+        type: int
+        default: 8080
+      - key: LOG_LEVEL
+        property: logging.level.root
+        description: Mức log (DEBUG, INFO, WARN, ERROR)
+        type: enum
+        default: INFO
+        values: {local: DEBUG, dev: DEBUG}
+
+  - name: Cơ sở dữ liệu
+    params:
+      - key: DB_URL
+        property: spring.datasource.url
+        description: Chuỗi kết nối PostgreSQL
+        type: url
+        required: true
+        values:
+          local: jdbc:postgresql://localhost:5432/app
+          dev: jdbc:postgresql://<host-dev>:5432/app
+          staging: jdbc:postgresql://<host-staging>:5432/app
+          production: jdbc:postgresql://<host-prod>:5432/app
+      - key: DB_USERNAME
+        property: spring.datasource.username
+        description: Tài khoản DB
+        type: string
+        required: true
+        values: {local: app, dev: "<secret:dev/db-username>", staging: "<secret:staging/db-username>", production: "<secret:prod/db-username>"}
+        secret: true
+      - key: DB_PASSWORD
+        property: spring.datasource.password
+        description: Mật khẩu DB
+        type: string
+        required: true
+        secret: true
+        values: {local: "<tự đặt>", dev: "<secret:dev/db-password>", staging: "<secret:staging/db-password>", production: "<secret:prod/db-password>"}
+      - key: DB_POOL_SIZE
+        property: spring.datasource.hikari.maximum-pool-size
+        description: Số kết nối tối đa
+        type: int
+        default: 10
+        values: {production: 30}
+
+  - name: Bảo mật / xác thực
+    params:
+      - key: JWT_SECRET
+        property: app.auth.jwt-secret
+        description: Khoá ký token đăng nhập (≥ 32 ký tự)
+        type: string
+        required: true
+        secret: true
+        values: {local: "<tự đặt>", dev: "<secret:dev/jwt>", staging: "<secret:staging/jwt>", production: "<secret:prod/jwt>"}
+        req: [REQ-001]
+      - key: JWT_EXPIRES_MINUTES
+        property: app.auth.jwt-expires-minutes
+        description: Thời gian sống của token (phút)
+        type: int
+        default: 60
+        req: [REQ-001]
+      - key: LOGIN_MAX_FAILED
+        property: app.auth.max-failed
+        description: Số lần sai mật khẩu trước khi khoá tài khoản
+        type: int
+        default: 5
+        req: [REQ-001]
+      - key: LOGIN_LOCK_MINUTES
+        property: app.auth.lock-minutes
+        description: Thời gian khoá tài khoản (phút)
+        type: int
+        default: 15
+        req: [REQ-001]

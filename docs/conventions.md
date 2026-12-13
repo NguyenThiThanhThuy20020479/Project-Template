@@ -10,7 +10,8 @@
 | Module | `MOD-<TÊN>` | `docs/specs/detail-design/<module>.yml` | `MOD-AUTH` |
 | Hàm | `FN-<TÊN>-NNN` | trong file module | `FN-AUTH-001` |
 | Unit test case | `UT-<TÊN>-NNN` | `docs/specs/unit-test/<module>.yml` | `UT-AUTH-001` |
-| Message | `MSG-<E/W/I/C>NNN` | `docs/specs/basic-design.yml` | `MSG-E001` |
+| Message | `MSG-<E/W/I/C>NNN` (001–099 dùng chung, 101+ theo chức năng) | `docs/specs/messages.yml` | `MSG-E101` |
+| Biến môi trường | `CHỮ_HOA_GẠCH_DƯỚI` | `docs/specs/config.yml` (sinh `.env.example`) | `DB_URL` |
 | Lỗi | `BUG-NNN` | `docs/bugs/BUG-NNN-slug.md` | `BUG-007-otp-het-han-som.md` |
 
 Mã không bao giờ dùng lại. Yêu cầu bị huỷ thì đổi trạng thái thành `deprecated`, không xoá file.

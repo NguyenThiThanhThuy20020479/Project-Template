@@ -1,0 +1,118 @@
+# NGUỒN của file Excel "Danh sách message dùng chung" (Common Message).
+# Một nơi duy nhất định nghĩa mọi câu thông báo của hệ thống: màn hình (basic-design.yml → events[].messages)
+# và lỗi API (detail-design/*.yml → errors[].message) chỉ ghi MÃ, không chép lại nội dung.
+# Xuất Excel: python3 scripts/office/build_xlsx.py common-message
+#
+# Mã: MSG-<loại><số>
+#   loại: E lỗi (error) · W cảnh báo (warning) · I thông tin/thành công (info) · C xác nhận (confirm)
+#   số:   001–099 dùng chung mọi màn hình · 101 trở đi theo chức năng (nhóm theo module, vd 1xx xác thực, 2xx …)
+# Tham số trong câu: {0}, {1}… theo thứ tự trong params. Mã đã phát hành không đổi nghĩa, không dùng lại;
+# bỏ thì đặt status: deprecated.
+
+history:
+  - version: "1.0"
+    date: 2026-12-13
+    author: <Người lập>
+    content: Tạo mới
+
+rules:              # Quy ước hiển thị chung — in ở sheet "Quy ước"
+  - {name: Lỗi nhập liệu, value: "Hiện ngay dưới ô nhập, chữ đỏ; ô có viền đỏ. Kiểm tra khi rời ô và khi bấm nút gửi."}
+  - {name: Lỗi nghiệp vụ / máy chủ, value: "Hộp thông báo (toast) góc trên phải, tự ẩn sau 5 giây; lỗi nghiêm trọng dùng dialog."}
+  - {name: Thành công, value: "Toast màu xanh, tự ẩn sau 3 giây."}
+  - {name: Xác nhận, value: "Dialog hai nút: [Đồng ý] (nút chính) và [Huỷ]. Phím Esc = Huỷ."}
+  - {name: Ngôn ngữ, value: "Mọi message có bản tiếng Việt (text) và tiếng Anh (text_en)."}
+
+messages:
+  # ---------- Dùng chung (001–099)
+  - id: MSG-E001
+    type: error
+    scope: common
+    text: "{0} là bắt buộc."
+    text_en: "{0} is required."
+    params: [Tên trường]
+    display: inline
+  - id: MSG-E002
+    type: error
+    scope: common
+    text: "{0} không được vượt quá {1} ký tự."
+    text_en: "{0} must not exceed {1} characters."
+    params: [Tên trường, Độ dài tối đa]
+    display: inline
+  - id: MSG-E003
+    type: error
+    scope: common
+    text: "{0} không đúng định dạng."
+    text_en: "{0} is invalid."
+    params: [Tên trường]
+    display: inline
+  - id: MSG-E004
+    type: error
+    scope: common
+    text: Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.
+    text_en: Your session has expired. Please sign in again.
+    display: dialog
+    http: 401
+    code: SESSION_EXPIRED
+  - id: MSG-E005
+    type: error
+    scope: common
+    text: Bạn không có quyền thực hiện thao tác này.
+    text_en: You do not have permission to perform this action.
+    display: toast
+    http: 403
+    code: FORBIDDEN
+  - id: MSG-E006
+    type: error
+    scope: common
+    text: Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.
+    text_en: Cannot reach the server. Please check your connection and try again.
+    display: toast
+    code: NETWORK_ERROR
+  - id: MSG-E007
+    type: error
+    scope: common
+    text: "Hệ thống đang gặp sự cố. Vui lòng thử lại sau. (Mã tra cứu: {0})"
+    text_en: "Something went wrong. Please try again later. (Reference: {0})"
+    params: [Mã request]
+    display: dialog
+    http: 500
+    code: INTERNAL_ERROR
+  - id: MSG-W001
+    type: warning
+    scope: common
+    text: Dữ liệu chưa được lưu. Bạn có chắc muốn rời trang?
+    text_en: You have unsaved changes. Leave this page?
+    display: dialog
+  - id: MSG-I001
+    type: info
+    scope: common
+    text: Lưu thành công.
+    text_en: Saved successfully.
+    display: toast
+  - id: MSG-C001
+    type: confirm
+    scope: common
+    text: "Bạn có chắc muốn xoá {0}?"
+    text_en: "Are you sure you want to delete {0}?"
+    params: [Tên đối tượng]
+    display: dialog
+
+  # ---------- Xác thực (1xx)
+  - id: MSG-E101
+    type: error
+    scope: MOD-AUTH
+    text: Email hoặc mật khẩu không đúng.
+    text_en: Incorrect email or password.
+    display: toast
+    http: 401
+    code: INVALID_CREDENTIALS
+    req: [REQ-001]
+  - id: MSG-E102
+    type: error
+    scope: MOD-AUTH
+    text: Tài khoản đang bị khoá. Vui lòng thử lại sau 15 phút.
+    text_en: Your account is locked. Please try again in 15 minutes.
+    display: toast
+    http: 423
+    code: ACCOUNT_LOCKED
+    req: [REQ-001]

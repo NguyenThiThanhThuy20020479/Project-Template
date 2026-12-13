@@ -50,7 +50,7 @@ Viết ra cho mình một danh sách thay đổi bằng lời (màn hình nào, 
 | Nơi | Khi nào phải sửa |
 |---|---|
 | `docs/requirement.md` (Word — phần chung) | Đổi phạm vi, vai trò, quy định chung, phi chức năng, Design System, việc còn mở; thêm/bỏ dòng ở danh sách chức năng tổng quan. Không ghi chi tiết màn hình ở đây. |
-| `docs/specs/basic-design.yml` (Excel Thiết kế cơ bản) | Mọi thay đổi màn hình: item, sự kiện, chuyển màn hình, message. Đọc lại mã màn hình để viết đúng nhãn, cột, bộ lọc. Màn hình mới mã `SCR-NNN` mới. Kiểm tra bằng `python3 scripts/office/build_xlsx.py basic-design --check`. |
+| `docs/specs/basic-design.yml` (Excel Thiết kế cơ bản) | Mọi thay đổi màn hình: item, sự kiện, chuyển màn hình, message. Đọc lại mã màn hình để viết đúng nhãn, cột, bộ lọc. Màn hình mới mã `SCR-NNN` mới. Message thêm/đổi ở `docs/specs/messages.yml`. Kiểm tra bằng `python3 scripts/office/build_xlsx.py basic-design --check`. |
 | `docs/requirements/REQ-*.md` | Mọi thay đổi hành vi. Gọi agent `requirement-analyst` với `loai: thay-doi` (REQ đã có) hoặc `loai: moi` (chức năng mới). REQ `approved` bị đổi phải được người dùng duyệt lại. REQ bị bỏ → `deprecated`, không xoá. |
 | `design/pages/`, `design/screenshots/` | Màn hình mới đặt tên `SCR-NNN-slug.*`; màn hình bỏ thì xoá file và ghi "Bỏ SCR-NNN" trong CHANGELOG. |
 | `api/openapi.yml`, ADR | Thay đổi kéo theo API hoặc quyết định kỹ thuật mới → đề xuất gọi agent `architect`. |

@@ -1,4 +1,4 @@
-# docs/specs — Nguồn của 4 file Excel
+# docs/specs — Nguồn của 6 file Excel
 
 File Excel **không sửa tay**: sửa YAML ở đây rồi xuất lại (`scripts/office/build_xlsx.py`, skill `office-docs`).
 
@@ -9,6 +9,8 @@ File Excel **không sửa tay**: sửa YAML ở đây rồi xuất lại (`scrip
 | `db.yml` | Danh sách bảng (Thiết kế cơ bản) và Định nghĩa CSDL (Thiết kế chi tiết) | architect |
 | `detail-design/<module>.yml` | Thiết kế chi tiết: module `MOD-*`, hàm `FN-*` | architect, implement-task, bug-fixer |
 | `unit-test/<module>.yml` | Unit test case: `UT-*`, mỗi case trỏ tới đúng tên hàm test | test-writer, bug-fixer |
+| `messages.yml` | Danh sách message dùng chung (màn hình và API chỉ ghi mã) | design-handoff, design-update, architect |
+| `config.yml` | Thông số cấu hình môi trường + sinh `.env.example` | architect, implement-task |
 | `unit-test/results-*.yml` | Báo cáo unit test khi không có JUnit XML (mẫu: `results.example.yml`) | Người chạy test |
 
 Ngoài ra script tự lấy: danh sách chức năng từ `docs/requirements/REQ-*.md`, danh sách API từ `api/openapi.yml`, lỗi từ `docs/bugs/BUG-*.md`, ảnh `design/screenshots/SCR-*.png`.

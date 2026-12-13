@@ -7,6 +7,9 @@
 | Excel — Thiết kế cơ bản | `docs/specs/basic-design.yml`, `db.yml`, REQ, `api/openapi.yml` | `python3 scripts/office/build_xlsx.py basic-design` |
 | Excel — Thiết kế chi tiết | `docs/specs/detail-design/*.yml`, `db.yml` | `python3 scripts/office/build_xlsx.py detail-design` |
 | Excel — Unit test case | `docs/specs/unit-test/*.yml` | `python3 scripts/office/build_xlsx.py unit-test-case` |
+| Excel — Danh sách message dùng chung | `docs/specs/messages.yml` | `python3 scripts/office/build_xlsx.py common-message` |
+| Excel — Thông số cấu hình môi trường | `docs/specs/config.yml` | `python3 scripts/office/build_xlsx.py env-config [--env-example]` |
+| Word — Hướng dẫn build | `docs/handover/build-handbook.md` | `node .claude/skills/design-update/scripts/md2docx.js docs/handover/build-handbook.md <out>.docx --accent 1F4E78` |
 | Excel — Báo cáo unit test | test case + JUnit XML (hoặc YAML kết quả) | `python3 scripts/office/build_xlsx.py unit-test-report --junit <file.xml>` |
 
 Mặc định file Excel ghi vào `build/docs/` (không vào Git). Khi chốt version, ghi vào `releases/…` bằng `--outdir`.

@@ -123,14 +123,15 @@ Nếu code làm đúng REQ nhưng REQ ghi sai ý khách hàng thì đó là **y�
 ├── docs/
 │   ├── conventions.md         Quy ước: mã ID, trạng thái, branch, commit, tag
 │   ├── agents-io.md           Đầu vào / báo cáo của từng agent
-│   ├── requirement.md         Tài liệu yêu cầu tổng hợp gửi khách (do design-handoff tạo)
+│   ├── requirement.md         Yêu cầu tổng quan phần chung → Word (do design-handoff tạo)
 │   ├── DESIGN-CHANGELOG.md    Lịch sử thiết kế, tag design-vX.Y (do design-handoff tạo)
 │   ├── requirements/          REQ-NNN-*.md: mỗi yêu cầu một file, có tiêu chí chấp nhận
 │   ├── adr/                   ADR-NNN-*.md: quyết định kỹ thuật và lý do
 │   ├── bugs/                  BUG-NNN-*.md: lỗi, nguyên nhân gốc, test hồi quy
 │   ├── plan.md                Bảng TASK-NNN
 │   ├── traceability.md        Ma trận truy vết (tự tạo, không sửa tay)
-│   └── handover/              Tài liệu bàn giao: cài đặt, vận hành, nghiệm thu…
+│   ├── specs/                 Nguồn 6 file Excel: basic-design, db, messages, config, detail-design/, unit-test/
+│   └── handover/              Tài liệu bàn giao: build-handbook.md (→ Word), cài đặt, vận hành, nghiệm thu…
 │
 ├── design/
 │   ├── pages/                 SCR-NNN-*: mã từng màn hình
@@ -209,7 +210,7 @@ Skill là **quy trình của một pha**, nằm ở `.claude/skills/<tên>/SKILL
 | `implement-task` | Làm một task | `test-writer` → `reviewer` → `doc-writer` | Branch, commit, test xanh, đề xuất PR |
 | `bug-fix` | Có báo lỗi, log hoặc test đỏ | `bug-fixer` → `reviewer` | BUG đã sửa, có test hồi quy |
 | `release-handover` | Ra bản phần mềm | `doc-writer` | CHANGELOG, `docs/handover/`, biên bản nghiệm thu, 3 Excel (thiết kế chi tiết, UT case, UT report), tag `vX.Y.Z` |
-| `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | Word, PPT, 4 file Excel từ nguồn trong Git |
+| `office-docs` | Xuất tài liệu Office, hoặc khi skill khác cần | — | 2 Word (yêu cầu tổng quan, hướng dẫn build), PPT, 6 Excel (thiết kế cơ bản, chi tiết, UT case, UT report, message, cấu hình env) |
 
 > `design-handoff` và `design-update` là **bản của dự án**, được chỉnh từ hai skill cá nhân `design-to-handoff` và `design-doc-update` cho khớp quy ước này (mã SCR/REQ, tag `design-vX.Y`, commit qua được hook).
 > Trong repo này luôn dùng bản của dự án. Bản cá nhân không biết về tag, CHANGELOG và hook của repo.
@@ -357,7 +358,7 @@ Muốn biết **vì sao** một việc được làm như vậy:
 |---|---|---|
 | Git, Python 3 | Hook, `trace.py`, script version thiết kế | Có |
 | Claude Code (desktop app hoặc CLI) | Chạy skill và agent | Có |
-| Python `openpyxl`, `pyyaml`, `pillow` | Xuất 4 file Excel (`scripts/office/build_xlsx.py`) | Khi xuất Excel; CI tự cài |
+| Python `openpyxl`, `pyyaml`, `pillow` | Xuất 6 file Excel (`scripts/office/build_xlsx.py`) | Khi xuất Excel; CI tự cài |
 | Node.js + `docx`, `pptxgenjs` | Xuất `.docx`/`.pptx` trong skill thiết kế | Khi làm tài liệu thiết kế |
 | Python Pillow (numpy tuỳ chọn) | Tạo nền slide | Khi làm `.pptx` |
 | Chrome hoặc Chromium | Chụp màn hình thiết kế (`capture.sh`) | Khi làm tài liệu thiết kế |

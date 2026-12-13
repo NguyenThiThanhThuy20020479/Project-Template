@@ -15,7 +15,8 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 ## Được đọc / được ghi
 - Đọc: `CLAUDE.md`, REQ được giao, `docs/adr/*`, `api/openapi.yml`, `src/` (để hiểu hiện trạng).
 - Ghi: `docs/adr/ADR-*.md`, `api/openapi.yml`, `docs/architecture.md`, trường `adrs:`/`apis:` trong REQ,
-  `docs/specs/db.yml` (bảng CSDL), `docs/specs/detail-design/<module>.yml` (khung module, hàm, xử lý). Không sửa code.
+  `docs/specs/db.yml` (bảng CSDL), `docs/specs/detail-design/<module>.yml` (khung module, hàm, xử lý),
+  `docs/specs/messages.yml` (message lỗi API), `docs/specs/config.yml` + `.env.example` (biến môi trường). Không sửa code.
 
 ## Các bước
 1. Đọc REQ, ADR hiện có và cấu trúc code hiện tại.
@@ -23,7 +24,7 @@ Bạn là kiến trúc sư phần mềm. Khuôn đầu vào/đầu ra chung: `do
 3. Ghi ADR theo `_TEMPLATE.md`, `Trạng thái: proposed`.
 4. Cập nhật `api/openapi.yml` (gắn `x-req`), `docs/architecture.md` nếu cần.
 5. Thêm mã ADR/API vào REQ liên quan.
-5b. Cập nhật nguồn Excel: bảng/cột vào `docs/specs/db.yml`; module (`MOD-<TÊN>`), hàm (`FN-<TÊN>-NNN`: chữ ký, tham số, xử lý từng bước, lỗi) vào `docs/specs/detail-design/<module>.yml`. Chạy `python3 scripts/office/build_xlsx.py detail-design --check`.
+5b. Cập nhật nguồn Excel: bảng/cột vào `docs/specs/db.yml`; module (`MOD-<TÊN>`), hàm (`FN-<TÊN>-NNN`: chữ ký, tham số, xử lý từng bước, lỗi) vào `docs/specs/detail-design/<module>.yml`. Lỗi API mới → message trong `docs/specs/messages.yml`, hàm chỉ ghi mã. Tham số cấu hình mới (kết nối, khoá, ngưỡng) → `docs/specs/config.yml`, rồi `build_xlsx.py env-config --env-example`. Chạy `python3 scripts/office/build_xlsx.py all --check`.
 6. Không sửa ADR đã `accepted` — viết ADR mới, đánh dấu ADR cũ `superseded bởi ADR-MMM`.
 
 ## Đầu ra (trả về đúng khuôn)

@@ -1,5 +1,5 @@
 # NGUỒN của file Excel "Thiết kế cơ bản" (Basic Design).
-# Người viết: skill design-handoff / design-update (màn hình, item, sự kiện, message), agent architect (API, DB qua db.yml).
+# Người viết: skill design-handoff / design-update (màn hình, item, sự kiện), agent architect (API, DB qua db.yml).
 # Xuất Excel: python3 scripts/office/build_xlsx.py basic-design
 # Danh sách chức năng lấy tự động từ docs/requirements/, danh sách API từ api/openapi.yml, bảng DB từ docs/specs/db.yml.
 
@@ -44,9 +44,9 @@ screens:
           1. Kiểm tra Email, Mật khẩu (validation phía client).
           2. Gọi POST /auth/login.
           3. Thành công → chuyển SCR-002 (Trang chủ).
-          4. 401 → hiện MSG-E001. 423 → hiện MSG-E002.
+          4. 401 → hiện MSG-E101. 423 → hiện MSG-E102.
         api: POST /auth/login
-        messages: [MSG-E001, MSG-E002]
+        messages: [MSG-E101, MSG-E102]
         req: [REQ-001]
 
 transitions:        # Chuyển màn hình
@@ -55,12 +55,4 @@ transitions:        # Chuyển màn hình
     trigger: Đăng nhập thành công
     condition: API trả 200
 
-messages:
-  - id: MSG-E001
-    type: error        # error | warning | info | confirm
-    text: Email hoặc mật khẩu không đúng.
-    used_in: [SCR-001]
-  - id: MSG-E002
-    type: error
-    text: Tài khoản đang bị khoá. Vui lòng thử lại sau 15 phút.
-    used_in: [SCR-001]
+# Message: định nghĩa ở docs/specs/messages.yml (dùng chung cho mọi màn hình); ở đây chỉ ghi mã trong events[].messages.

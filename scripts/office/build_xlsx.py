@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Xuất 4 tài liệu Excel từ nguồn văn bản trong Git.
+"""Xuất 6 tài liệu Excel từ nguồn văn bản trong Git.
 
   python3 scripts/office/build_xlsx.py basic-design      [--version 1.0] [--outdir DIR | --out FILE]
   python3 scripts/office/build_xlsx.py detail-design
   python3 scripts/office/build_xlsx.py unit-test-case
   python3 scripts/office/build_xlsx.py unit-test-report  (--junit a.xml [b.xml ...] | --results file.yml) [--tester X]
-  python3 scripts/office/build_xlsx.py all ...            # cả 4 (report chỉ khi có --junit/--results)
+  python3 scripts/office/build_xlsx.py common-message
+  python3 scripts/office/build_xlsx.py env-config         [--env-example]   # --env-example: ghi lại .env.example
+  python3 scripts/office/build_xlsx.py all ...            # tất cả (report chỉ khi có --junit/--results)
   python3 scripts/office/build_xlsx.py <doc> --check      # chỉ kiểm tra tham chiếu, không ghi file
   thêm --strict để coi cảnh báo là lỗi (exit 1)
 
 Nguồn:
   docs/specs/_meta.yml               thông tin trang bìa
-  docs/specs/basic-design.yml        màn hình, item, sự kiện, chuyển màn hình, message
+  docs/specs/basic-design.yml        màn hình, item, sự kiện, chuyển màn hình
+  docs/specs/messages.yml            message dùng chung (màn hình và API chỉ ghi mã)
+  docs/specs/config.yml              thông số cấu hình / biến môi trường theo từng môi trường
   docs/specs/db.yml                  bảng CSDL (dùng cho cả cơ bản và chi tiết)
   docs/specs/detail-design/*.yml     mỗi module một file
   docs/specs/unit-test/*.yml         test case, mỗi module một file (bỏ qua *.example.yml, results*.yml)
@@ -39,6 +43,8 @@ DOCS = {
     "detail-design": ("THIẾT KẾ CHI TIẾT", "DetailDesign"),
     "unit-test-case": ("UNIT TEST CASE", "UnitTestCase"),
     "unit-test-report": ("BÁO CÁO KẾT QUẢ UNIT TEST", "UnitTestReport"),
+    "common-message": ("DANH SÁCH MESSAGE DÙNG CHUNG", "CommonMessage"),
+    "env-config": ("THÔNG SỐ CẤU HÌNH MÔI TRƯỜNG", "EnvConfig"),
 }
 WARN = []
 
@@ -86,6 +92,10 @@ def load_openapi():
 
 def screen_ids():
     return {m.group(1) for f in (ROOT / "design").rglob("SCR-*") if (m := re.match(r"(SCR-\d{3,})", f.name))}
+
+def load_messages():
+    p = SPECS / "messages.yml"
+    return (yload(p).get("messages") or []) if p.exists() else []
 
 def git_commit():
     try:
@@ -229,7 +239,8 @@ def build_basic(wb, meta, version, date):
     db = yload(SPECS / "db.yml").get("tables") or [] if (SPECS / "db.yml").exists() else []
     screens = src.get("screens") or []
     sids = {x.get("id") for x in screens} | screen_ids()
-    msg_ids = {m.get("id") for m in src.get("messages") or []}
+    msgs = {m.get("id"): m for m in load_messages()}
+    msg_ids = set(msgs)
     api_keys = {f"{a['method']} {a['path']}" for a in apis}
 
     cover(wb, meta, DOCS["basic-design"][0], version, date)
@@ -283,7 +294,7 @@ def build_basic(wb, meta, version, date):
         for e in evs:
             if e.get("api") and e["api"] not in api_keys: warn(f"basic-design: {sid} gọi {e['api']} chưa có trong api/openapi.yml")
             for m in lst(e.get("messages")):
-                if m not in msg_ids: warn(f"basic-design: {sid} dùng {m} chưa có trong messages")
+                if m not in msg_ids: warn(f"basic-design: {sid} dùng {m} chưa có trong messages.yml")
 
     ws = new_sheet(wb, "Danh sách API"); row = title(ws, "DANH SÁCH API (lấy từ api/openapi.yml)")
     table(ws, row, [("No", 5), ("Method", 9), ("Đường dẫn", 30), ("Mô tả", 40), ("Mã trả về", 18), ("REQ", 14)],
@@ -294,9 +305,14 @@ def build_basic(wb, meta, version, date):
           [[i, t.get("name"), t.get("logical"), t.get("description"), len(t.get("columns") or []), lst(t.get("req"))]
            for i, t in enumerate(db, 1)])
 
-    ws = new_sheet(wb, "Danh sách message"); row = title(ws, "DANH SÁCH MESSAGE")
+    used = {}
+    for x in screens:
+        for e in x.get("events") or []:
+            for m in lst(e.get("messages")): used.setdefault(m, []).append(x.get("id"))
+    ws = new_sheet(wb, "Danh sách message"); row = title(ws, "MESSAGE DÙNG TRONG MÀN HÌNH (định nghĩa ở Danh sách message dùng chung)")
     table(ws, row, [("No", 5), ("Mã", 11), ("Loại", 10), ("Nội dung", 60), ("Dùng ở", 18)],
-          [[i, m.get("id"), m.get("type"), m.get("text"), lst(m.get("used_in"))] for i, m in enumerate(src.get("messages") or [], 1)])
+          [[i, m, msgs.get(m, {}).get("type"), msgs.get(m, {}).get("text"), list(dict.fromkeys(used[m]))]
+           for i, m in enumerate(sorted(used), 1)])
     return src.get("history") or []
 
 # ---------------------------------------------------------------- Thiết kế chi tiết
@@ -309,6 +325,7 @@ def load_modules():
 
 def build_detail(wb, meta, version, date):
     mods, reqs = load_modules(), load_ids("docs/requirements", "REQ")
+    msg_ids = {m.get("id") for m in load_messages()}
     db = (yload(SPECS / "db.yml").get("tables") or []) if (SPECS / "db.yml").exists() else []
     tnames = {t.get("name") for t in db}
     hist = []
@@ -343,6 +360,9 @@ def build_detail(wb, meta, version, date):
                 if r not in reqs: warn(f"detail-design: {f.get('id')} tham chiếu {r} không có file REQ")
             for t in lst(f.get("tables")):
                 if t not in tnames: warn(f"detail-design: {f.get('id')} dùng bảng {t} chưa có trong db.yml")
+            for e in f.get("errors") or []:
+                if e.get("message") and e.get("message") not in msg_ids:
+                    warn(f"detail-design: {f.get('id')} dùng {e.get('message')} chưa có trong messages.yml")
             row = section(ws, row, f"{s(f.get('id'))}  {s(f.get('name'))}")
             row = kv(ws, row, [("Chữ ký", f.get("signature")), ("Mô tả", f.get("description")), ("REQ", lst(f.get("req"))),
                                ("Bảng CSDL", lst(f.get("tables"))), ("Đầu ra", f.get("output"))])
@@ -516,6 +536,139 @@ def build_ut_report(wb, meta, version, date, args):
 
 # ---------------------------------------------------------------- main
 
+# ---------------------------------------------------------------- Message dùng chung
+
+MSG_TYPE = {"E": "error", "W": "warning", "I": "info", "C": "confirm"}
+
+def build_common_message(wb, meta, version, date):
+    src = yload(SPECS / "messages.yml")
+    msgs, reqs = src.get("messages") or [], load_ids("docs/requirements", "REQ")
+    # nơi dùng: màn hình (basic-design) và hàm (detail-design)
+    used = {}
+    if (SPECS / "basic-design.yml").exists():
+        for x in yload(SPECS / "basic-design.yml").get("screens") or []:
+            for e in x.get("events") or []:
+                for m in lst(e.get("messages")): used.setdefault(m, []).append(x.get("id"))
+    for mod in load_modules():
+        for f in mod.get("functions") or []:
+            for e in f.get("errors") or []:
+                if e.get("message"): used.setdefault(e["message"], []).append(f.get("id"))
+    seen = set()
+    for m in msgs:
+        mid = s(m.get("id"))
+        if mid in seen: warn(f"common-message: trùng mã {mid}")
+        seen.add(mid)
+        mm = re.match(r"MSG-([EWIC])\d{3}$", mid)
+        if not mm: warn(f"common-message: mã {mid} sai dạng MSG-<E/W/I/C>NNN")
+        elif MSG_TYPE[mm.group(1)] != m.get("type"): warn(f"common-message: {mid} có type {m.get('type')} không khớp chữ {mm.group(1)}")
+        n_ph = len(set(re.findall(r"\{(\d+)\}", s(m.get("text")))))
+        if n_ph != len(lst(m.get("params"))): warn(f"common-message: {mid} có {n_ph} tham số {{n}} nhưng params ghi {len(lst(m.get('params')))}")
+        if not m.get("text_en"): warn(f"common-message: {mid} thiếu text_en")
+        for r in lst(m.get("req")):
+            if r not in reqs: warn(f"common-message: {mid} tham chiếu {r} không có file REQ")
+        if m.get("scope") != "common" and m.get("status") != "deprecated" and mid not in used:
+            warn(f"common-message: {mid} chưa được màn hình hay hàm nào dùng")
+
+    cover(wb, meta, DOCS["common-message"][0], version, date)
+    history_sheet(wb, src.get("history") or [])
+
+    ws = new_sheet(wb, "Quy ước"); row = title(ws, "QUY ƯỚC MESSAGE")
+    row = section(ws, row, "Mã message")
+    row = table(ws, row, [("Thành phần", 22), ("Ý nghĩa", 0, 4)],
+                [["MSG-E…", "Lỗi (error)"], ["MSG-W…", "Cảnh báo (warning)"], ["MSG-I…", "Thông tin, thành công (info)"],
+                 ["MSG-C…", "Xác nhận (confirm)"], ["001–099", "Dùng chung cho mọi màn hình"],
+                 ["101 trở đi", "Theo chức năng / module"], ["{0}, {1}…", "Tham số thay vào lúc hiển thị, theo thứ tự cột Tham số"]])
+    for col in "BCDE": ws.column_dimensions[col].width = max(ws.column_dimensions[col].width or 0, 20)
+    row = section(ws, row, "Cách hiển thị")
+    kv(ws, row, [(r.get("name"), r.get("value")) for r in src.get("rules") or []], last_col=5)
+
+    ws = new_sheet(wb, "Danh sách message"); row = title(ws, "DANH SÁCH MESSAGE")
+    head = row
+    color = {"error": "FFC7CE", "warning": "FFEB9C", "info": "C6EFCE", "confirm": "DDEBF7"}
+    table(ws, row, [("No", 5), ("Mã", 11), ("Loại", 9), ("Phạm vi", 11), ("Nội dung (VI)", 42), ("Nội dung (EN)", 38),
+                    ("Tham số", 18), ("Hiển thị", 9), ("HTTP", 7), ("Mã lỗi API", 20), ("Dùng ở", 18), ("REQ", 10), ("Trạng thái", 11)],
+          [[i, m.get("id"), m.get("type"), m.get("scope"), m.get("text"), m.get("text_en"), lst(m.get("params")), m.get("display"),
+            m.get("http"), m.get("code"), list(dict.fromkeys(used.get(m.get("id"), []))), lst(m.get("req")), m.get("status") or "active"]
+           for i, m in enumerate(msgs, 1)],
+          fills=[(3, color.get(m.get("type"))) if m.get("type") in color else None for m in msgs])
+    ws.auto_filter.ref = f"A{head}:M{head + len(msgs)}"; ws.freeze_panes = f"C{head + 1}"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A3   # bảng rộng: in A3 cho đủ cỡ chữ
+    return src.get("history") or []
+
+# ---------------------------------------------------------------- Thông số cấu hình môi trường
+
+def _is_ref(v): return isinstance(v, str) and v.startswith("<") and v.endswith(">")
+
+def build_env_config(wb, meta, version, date, env_example=False):
+    src = yload(SPECS / "config.yml")
+    envs, groups = src.get("environments") or [], src.get("groups") or []
+    env_ids, reqs = [e.get("id") for e in envs], load_ids("docs/requirements", "REQ")
+    keys = set()
+    for g in groups:
+        for p in g.get("params") or []:
+            k = s(p.get("key")); vals = p.get("values") or {}
+            if k in keys: warn(f"env-config: trùng biến {k}")
+            keys.add(k)
+            for e in vals:
+                if e not in env_ids: warn(f"env-config: {k} có giá trị cho môi trường '{e}' không có trong environments")
+            for e in env_ids:
+                v = vals.get(e, p.get("default"))
+                if p.get("required") and v in (None, ""): warn(f"env-config: {k} bắt buộc nhưng môi trường {e} chưa có giá trị")
+                if p.get("secret") and e != "local" and v not in (None, "") and not _is_ref(v):
+                    warn(f"env-config: {k} là bí mật nhưng môi trường {e} ghi giá trị thật — đổi thành <secret:...>")
+            for r in lst(p.get("req")):
+                if r not in reqs: warn(f"env-config: {k} tham chiếu {r} không có file REQ")
+
+    example = env_example_text(src)
+    ex = ROOT / ".env.example"
+    if env_example:
+        ex.write_text(example, encoding="utf-8"); print(f"Đã ghi .env.example ({len(keys)} biến)")
+    elif not ex.exists() or ex.read_text(encoding="utf-8") != example:
+        warn("env-config: .env.example chưa khớp config.yml — chạy build_xlsx.py env-config --env-example")
+
+    cover(wb, meta, DOCS["env-config"][0], version, date)
+    history_sheet(wb, src.get("history") or [])
+
+    ws = new_sheet(wb, "Môi trường"); row = title(ws, "DANH SÁCH MÔI TRƯỜNG")
+    table(ws, row, [("No", 5), ("Mã", 12), ("Tên", 24), ("URL", 34), ("Nơi lưu bí mật", 34)],
+          [[i, e.get("id"), e.get("name"), e.get("url"), e.get("secret_store")] for i, e in enumerate(envs, 1)])
+
+    ws = new_sheet(wb, "Danh sách tham số"); row = title(ws, "DANH SÁCH THAM SỐ CẤU HÌNH")
+    head = [("No", 5), ("Biến môi trường", 22), ("Khoá cấu hình", 30), ("Mô tả", 30), ("Kiểu", 8), ("Bắt buộc", 9),
+            ("Mặc định", 12), ("Bí mật", 8)] + [(e.get("id"), 20) for e in envs] + [("REQ", 10)]
+    n = 0
+    for g in groups:
+        row = section(ws, row, s(g.get("name")))
+        rows, fills = [], []
+        for p in g.get("params") or []:
+            n += 1; vals = p.get("values") or {}
+            per_env = [vals[e] if e in vals else ("" if p.get("default") in (None, "") else "(mặc định)") for e in env_ids]
+            rows.append([n, p.get("key"), p.get("property"), p.get("description"), p.get("type"), "✓" if p.get("required") else "",
+                         p.get("default"), "✓" if p.get("secret") else ""] + per_env + [lst(p.get("req"))])
+            fills.append((8, "FFEB9C") if p.get("secret") else None)
+        row = table(ws, row, head, rows, fills)
+    ws.freeze_panes = "C4"; ws.page_setup.paperSize = ws.PAPERSIZE_A3
+    row = section(ws, row + 1, "Ghi chú")
+    kv(ws, row, [("(mặc định)", "Môi trường dùng giá trị ở cột Mặc định."),
+                 ("<secret:...>", "Giá trị bí mật, lấy từ nơi lưu ghi ở sheet Môi trường. Tài liệu không chứa giá trị thật."),
+                 ("Khoá cấu hình", "Tên khoá trong file cấu hình ứng dụng (vd application.yml) nhận giá trị từ biến môi trường.")], last_col=8)
+    return src.get("history") or []
+
+def env_example_text(src):
+    out = ["# SINH TỰ ĐỘNG từ docs/specs/config.yml — không sửa tay.",
+           "# Chạy lại: python3 scripts/office/build_xlsx.py env-config --env-example",
+           "# Chép thành .env rồi điền giá trị cho máy của bạn (.env không commit).", ""]
+    for g in src.get("groups") or []:
+        out.append(f"# ---- {s(g.get('name'))}")
+        for p in g.get("params") or []:
+            v = (p.get("values") or {}).get("local", p.get("default"))
+            v = "" if v is None or _is_ref(v) else s(v)
+            flags = ", ".join(x for x in ["bắt buộc" if p.get("required") else "", "bí mật" if p.get("secret") else ""] if x)
+            out.append(f"# {s(p.get('description'))}" + (f" ({flags})" if flags else ""))
+            out.append(f"{p.get('key')}={v}")
+        out.append("")
+    return "\n".join(out)
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("doc", choices=list(DOCS) + ["all"])
@@ -528,6 +681,7 @@ def main():
     ap.add_argument("--tester")
     ap.add_argument("--check", action="store_true", help="chỉ kiểm tra tham chiếu, không ghi file")
     ap.add_argument("--strict", action="store_true", help="có cảnh báo → exit 1")
+    ap.add_argument("--env-example", action="store_true", help="env-config: ghi lại .env.example từ config.yml")
     a = ap.parse_args()
 
     meta = yload(SPECS / "_meta.yml") if (SPECS / "_meta.yml").exists() else {}
@@ -537,7 +691,11 @@ def main():
         sys.exit("unit-test-report cần --junit <file.xml> hoặc --results <file.yml>")
     if a.out and len(docs) > 1: sys.exit("--out chỉ dùng khi xuất 1 tài liệu; dùng --outdir")
 
-    builders = {"basic-design": build_basic, "detail-design": build_detail, "unit-test-case": build_ut_case}
+    builders = {"basic-design": build_basic, "detail-design": build_detail, "unit-test-case": build_ut_case,
+                "common-message": build_common_message,
+                "env-config": lambda wb, m, v, d: build_env_config(wb, m, v, d, a.env_example)}
+    docs = [d for d in docs if d not in ("common-message", "env-config")
+            or (SPECS / {"common-message": "messages.yml", "env-config": "config.yml"}[d]).exists()]
     for d in docs:
         wb = Workbook()
         if d == "unit-test-report":

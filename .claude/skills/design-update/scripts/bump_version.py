@@ -126,6 +126,7 @@ def main():
     print(f"  node {sk}/md2docx.js docs/requirement.md {r}/{name}_v{v}.docx")
     print(f"  node {sk}/build_deck.js docs/deck.json {r}/{name}_v{v}.pptx   # sửa deck.json trước")
     print(f"  python3 scripts/office/build_xlsx.py basic-design --version {v} --outdir {r}")
+    print(f"  python3 scripts/office/build_xlsx.py common-message --version {v} --outdir {r}")
     print("  # render PDF/ảnh và xem lại từng trang")
     print(f"  git add -A && git commit -m 'docs(design): chốt {TAG}{v} — <tóm tắt>' && git tag -a {TAG}{v} -m 'Thiết kế {v} — {iso}'")
     print("  # không push nếu người dùng chưa bảo")

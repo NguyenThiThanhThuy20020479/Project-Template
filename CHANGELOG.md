@@ -8,6 +8,11 @@ Mỗi dòng ghi mã REQ liên quan.
 - Khung dự án mẫu: quy ước, mẫu REQ/ADR/BUG, agent, skill, script truy vết.
 - Bộ tài liệu Office sinh từ nguồn trong Git: Word yêu cầu tổng quan (phần chung), PPT thiết kế, Excel Thiết kế cơ bản, Thiết kế chi tiết, Unit test case, Báo cáo kết quả unit test (`scripts/office/build_xlsx.py`, skill `office-docs`, nguồn mẫu `docs/specs/`).
 - CI kiểm tra tham chiếu trong nguồn Excel (`build_xlsx.py all --check`).
+- Excel Danh sách message dùng chung (`docs/specs/messages.yml`), Excel Thông số cấu hình môi trường (`docs/specs/config.yml`, sinh `.env.example`), Word Hướng dẫn build (`docs/handover/build-handbook.md`).
+
+### Changed
+- Message đăng nhập đổi mã MSG-E001/E002 → MSG-E101/E102 (dải 001–099 dành cho message dùng chung).
+- `md2docx.js` hỗ trợ khối lệnh, mã trong câu, danh sách đánh số, ghi chú `>`.
 
 <!--
 ## [1.0.0] - YYYY-MM-DD
